@@ -1,0 +1,917 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>ジャグラー設定推測シミュレーター｜マイジャグラーV</title>
+<style>
+  button, [role="button"], select, summary { min-height: 2.75rem; }
+  button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+</style>
+<style>
+  :root{
+    --bg:#f4f5f7; --surface:#ffffff; --surface2:#eceef2; --ink:#17181c; --muted:#5c6068;
+    --line:#d8dbe2; --pink:#d81b60; --pink-bg:#fdeef4; --gold:#a87e0a; --gold-bg:#fdf3d7;
+    --red:#c62828; --blue:#1565c0; --led:#101014; --led-ink:#ffd54a;
+    --lamp-off:#3a3a42; --shadow:0 2px 10px rgba(20,20,40,.08);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0e0e12; --surface:#191920; --surface2:#23232d; --ink:#f2f2f5; --muted:#a6a9b4;
+      --line:#33333f; --pink:#ff5c93; --pink-bg:#2b1420; --gold:#e3b93c; --gold-bg:#33290e;
+      --red:#ff7a72; --blue:#6db3ff; --led:#050507; --led-ink:#ffd54a;
+      --lamp-off:#2c2c34; --shadow:0 2px 10px rgba(0,0,0,.4);
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,-apple-system,"Segoe UI",sans-serif;
+    line-height:1.55;}
+  .wrap{max-width:1060px;margin:0 auto;padding:16px 14px 40px}
+  .num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+  h1{font-size:1.45rem;line-height:1.3;margin:0}
+  h2{font-size:1.08rem;margin:0 0 10px}
+  p{margin:0}
+  .muted{color:var(--muted)} .small{font-size:.85rem}
+
+  .tophead{margin-bottom:12px}
+  .tophead .sub{color:var(--muted);font-size:.9rem;margin-top:2px}
+
+  /* ===== always-on probability bar (top, sticky) ===== */
+  .probbar{position:sticky;top:8px;z-index:20;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;
+    background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px;
+    box-shadow:var(--shadow);margin-bottom:12px}
+  .probbar .cell{text-align:center;min-width:0}
+  .probbar .cell .lab{font-size:.78rem;font-weight:800;color:var(--muted);letter-spacing:.04em}
+  .probbar .cell .val{font-size:clamp(1.25rem,5.5vw,1.8rem);font-weight:900;line-height:1.15}
+  .probbar .cell .val small{font-size:.5em;font-weight:800;color:var(--muted)}
+  .probbar .cell.grape .val{color:#7b1fa2}
+  .probbar .cell.bigp .val{color:var(--red)}
+  .probbar .cell.regp .val{color:var(--blue)}
+  @media (prefers-color-scheme: dark){ .probbar .cell.grape .val{color:#ce93d8} }
+
+  /* ===== machine ===== */
+  .machine{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:var(--shadow)}
+  .machine-top{display:flex;gap:14px;align-items:stretch;flex-wrap:wrap}
+  .gogo{display:flex;flex-direction:row;align-items:center;gap:8px;width:fit-content;margin-top:10px;
+    background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:7px 10px}
+  .lamp{width:66px;height:40px;border-radius:50%/58%;background:var(--lamp-off);display:flex;align-items:center;justify-content:center;
+    font-weight:900;font-style:italic;letter-spacing:.05em;color:#83838f;font-size:.82rem;border:2px solid rgba(0,0,0,.25);
+    transition:background .15s,color .15s,box-shadow .15s}
+  .lamp .ch{display:block;font-size:.42rem;font-style:normal;letter-spacing:.3em;text-align:center}
+  .lamp.on{background:radial-gradient(ellipse at 50% 38%,#fff3f8 0%,#ff77a8 45%,#e91e63 100%);color:#7a0030;
+    box-shadow:0 0 18px 4px rgba(233,30,99,.55),0 0 42px 12px rgba(233,30,99,.25);border-color:#ffb3cd;
+    animation:lampIn .28s ease-out,lampGlow 1.5s ease-in-out .28s infinite alternate}
+  @keyframes lampIn{0%{transform:scale(.8)}55%{transform:scale(1.12)}100%{transform:scale(1)}}
+  @keyframes lampGlow{from{box-shadow:0 0 13px 3px rgba(233,30,99,.42),0 0 28px 7px rgba(233,30,99,.16)}
+    to{box-shadow:0 0 24px 7px rgba(233,30,99,.68),0 0 54px 18px rgba(233,30,99,.34)}}
+  .gogo .cap{font-size:.68rem;color:var(--muted);text-align:left;line-height:1.35}
+  .reels{flex:1 1 300px;display:flex;gap:8px}
+  .reel{flex:1;background:var(--led);border-radius:12px;height:118px;overflow:hidden;position:relative;
+    box-shadow:inset 0 10px 14px rgba(0,0,0,.55),inset 0 -10px 14px rgba(0,0,0,.55)}
+  .strip{position:absolute;left:0;right:0;top:0;display:flex;flex-direction:column;align-items:center;will-change:transform}
+  .strip.blur{filter:blur(1.5px)}
+  .sym{height:59px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:1.28rem;color:#f5f5f5;white-space:nowrap}
+  .sym.s7{color:#ff5252;font-size:1.7rem}
+  .sym.bar{background:#f5f5f5;color:#111;padding:0 10px;border-radius:4px;font-size:1rem;letter-spacing:.14em;height:30px;margin:14.5px 0}
+  .sym.grape{color:#b388ff}.sym.cherry{color:#ff8a80}.sym.piero{color:#ffd54a}.sym.bell{color:#81d4fa}.sym.replay{color:#a5d6a7;font-size:1rem}
+  .statusline{margin-top:10px;background:var(--led);color:var(--led-ink);border-radius:10px;padding:8px 12px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92rem;min-height:2.4rem;display:flex;align-items:center}
+  .statusline .pink{color:#ff77a8;font-weight:700}
+  .statusline.hit{animation:ledFlash .55s ease-out}
+  @keyframes ledFlash{0%{box-shadow:0 0 0 0 rgba(233,30,99,.0),inset 0 0 22px rgba(233,30,99,.55)}
+    100%{box-shadow:0 0 0 0 rgba(233,30,99,0),inset 0 0 0 rgba(233,30,99,0)}}
+
+  /* ===== BIG / REG counters ===== */
+  .counters{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .counter{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:var(--shadow)}
+  .counter .name{font-weight:800;font-size:1.05rem;display:flex;justify-content:space-between;align-items:baseline}
+  .counter .name .cnt{font-size:.9rem;color:var(--muted);font-weight:700}
+  .counter .prob{font-size:clamp(2rem,7vw,3rem);font-weight:900;line-height:1.1;letter-spacing:-.01em}
+  .counter .prob small{font-size:.45em;font-weight:800;color:var(--muted)}
+  .counter.big{border-top:5px solid var(--red)} .counter.reg{border-top:5px solid var(--blue)}
+  .counter.big .prob{color:var(--red)} .counter.reg .prob{color:var(--blue)}
+  .counter .name .cnt{display:inline-block}
+  .counter .prob>span{display:inline-block}
+  @keyframes bump{0%{transform:scale(1)}35%{transform:scale(1.16)}100%{transform:scale(1)}}
+  .bump{animation:bump .35s ease-out}
+
+  .meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-top:10px;font-size:.88rem;color:var(--muted)}
+  .meta b{color:var(--ink)}
+
+  /* ===== spin buttons ===== */
+  .spin-area{margin-top:14px}
+  .spin-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  @media(max-width:640px){.spin-grid{grid-template-columns:repeat(2,1fr)}}
+  .spin-btn{appearance:none;border:2px solid var(--pink);background:var(--pink-bg);color:var(--pink);border-radius:14px;
+    padding:12px 6px;font-size:1.25rem;font-weight:900;cursor:pointer;box-shadow:var(--shadow);min-height:4rem;
+    transition:background .18s ease,color .18s ease,border-color .18s ease,transform .08s ease,opacity .18s ease}
+  .spin-btn small{display:block;font-size:.72rem;font-weight:700;color:var(--muted);margin-top:2px}
+  .spin-btn:active{transform:translateY(1px)}
+  .spin-btn.selected{background:var(--red);border-color:var(--red);color:#fff}
+  .spin-btn.selected small{color:#ffc9c9}
+  .spin-btn:disabled{opacity:.38;cursor:not-allowed;transform:none}
+  .spin-btn.selected:disabled{opacity:1}
+  .spin-btn:focus-visible,.guess-btn:focus-visible,.pass-btn:focus-visible,.next-btn:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+  .kbd-hint{font-size:.85rem;color:var(--muted);margin-top:8px;text-align:center}
+
+  /* ===== chance panel ===== */
+  .chance{margin-top:14px;border:2px solid var(--gold);background:var(--gold-bg);border-radius:16px;padding:16px;display:none}
+  .chance.show{display:block;animation:panelIn .38s cubic-bezier(.2,.8,.25,1)}
+  @keyframes panelIn{from{opacity:0;transform:translateY(10px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+  .chance h2{font-size:1.2rem}
+  .chance .pts{font-weight:800;color:var(--gold)}
+  .guess-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+  @media(max-width:640px){.guess-grid{grid-template-columns:repeat(2,1fr)}}
+  .guess-btn{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;
+    font-size:1.15rem;font-weight:900;padding:12px 6px;cursor:pointer;min-height:3.6rem}
+  .guess-btn:hover{border-color:var(--gold)}
+  .pass-btn{margin-top:10px;width:100%;appearance:none;border:1px dashed var(--muted);background:transparent;color:var(--ink);
+    border-radius:12px;font-size:1rem;font-weight:800;padding:12px;cursor:pointer;min-height:3.2rem}
+  .wrong-note{display:none;margin-top:12px;border:1px solid var(--red);color:var(--red);border-radius:12px;padding:10px 14px;font-weight:800;background:var(--surface)}
+  .wrong-note.show{display:block}
+
+  /* ===== result ===== */
+  .result{display:none;margin-top:14px;border-radius:16px;padding:18px;border:2px solid var(--line);background:var(--surface);box-shadow:var(--shadow)}
+  .result.show{display:block;animation:panelIn .38s cubic-bezier(.2,.8,.25,1)}
+  .result.win{border-color:var(--pink)}
+  .result.god{border-color:var(--gold);background:var(--gold-bg)}
+  .result.out{border-color:var(--muted)}
+  .result .verdict{font-size:clamp(1.5rem,5.5vw,2.2rem);font-weight:900;line-height:1.25}
+  .result .godword{color:var(--gold)}
+  .result .score-big{font-size:1.3rem;font-weight:900;color:var(--pink);margin-top:4px}
+  .stars{font-size:1.3rem;letter-spacing:.2em;color:var(--gold)}
+  .next-btn{margin-top:14px;appearance:none;border:none;background:var(--pink);color:#fff;border-radius:12px;
+    font-size:1.1rem;font-weight:900;padding:14px 22px;cursor:pointer;width:100%;min-height:3.6rem}
+
+  /* ===== layout: machine + side (history / slump graph) ===== */
+  .layout{display:grid;grid-template-columns:1fr;gap:14px;align-items:start}
+  @media(min-width:980px){
+    .wrap{max-width:1200px}
+    .layout{grid-template-columns:minmax(0,1fr) 332px}
+  }
+  .sidecol{display:flex;flex-direction:column;gap:14px;min-width:0}
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:var(--shadow)}
+  .diffnow{font-size:.88rem;font-weight:900;margin-left:6px}
+  .hist{max-height:344px;overflow-y:auto;border:1px solid var(--line);border-radius:10px}
+  .hrow{display:grid;grid-template-columns:88px 54px 1fr;align-items:center;gap:6px;padding:6px 10px;
+    font-weight:800;border-bottom:1px dotted var(--line)}
+  .hrow:last-child{border-bottom:none}
+  .hrow.alt{background:var(--surface2)}
+  .hrow .hg{text-align:right;font-size:1.02rem}
+  .hrow .ht{text-align:center}
+  .hrow .ht.b{color:var(--red)} .hrow .ht.r{color:var(--blue)}
+  .hrow .hk{font-size:.88rem;color:var(--muted)}
+  .hrow.yame .ht{color:var(--muted)}
+  .hempty{padding:14px;color:var(--muted);font-size:.9rem;text-align:center}
+  .slump-svg{width:100%;height:auto;display:block}
+  .slump-svg .line{fill:none;stroke:var(--pink);stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+  .slump-svg .zero{stroke:var(--muted);stroke-width:1;stroke-dasharray:4 3;opacity:.75}
+  .slump-svg text{font-size:9.5px;fill:var(--muted);font-variant-numeric:tabular-nums}
+
+  /* ===== smartphone optimization ===== */
+  @media (max-width:640px){
+    .wrap{padding:10px 10px 28px}
+    h1{font-size:1.18rem}
+    .tophead{margin-bottom:8px}
+    .tophead .sub{font-size:.8rem;line-height:1.45}
+    .probbar{top:6px;gap:6px;padding:8px;border-radius:12px;margin-bottom:10px}
+    .probbar .cell .lab{font-size:.68rem}
+    .probbar .cell .val{font-size:1.3rem}
+    .machine{padding:12px;border-radius:14px}
+    .reels{gap:6px}
+    .reel{border-radius:10px}
+    .gogo{margin-top:8px;padding:5px 8px}
+    .lamp{width:58px;height:35px;font-size:.74rem}
+    .statusline{font-size:.82rem;padding:7px 10px;min-height:2.2rem}
+    .counters{gap:8px;margin-top:10px}
+    .counter{padding:10px 12px;border-radius:12px}
+    .counter .name{font-size:.95rem}
+    .counter .prob{font-size:1.9rem}
+    .meta{font-size:.8rem}
+    .spin-area{margin-top:12px}
+    .spin-grid{gap:8px}
+    .spin-btn{font-size:1.12rem;min-height:3.6rem;padding:10px 4px;border-radius:12px}
+    .spin-btn:last-child{grid-column:1 / -1}
+    .kbd-hint{font-size:.78rem;text-align:left}
+    .chance{padding:13px}
+    .chance h2{font-size:1.05rem}
+    .guess-grid{gap:8px}
+    .guess-btn{min-height:3.4rem;font-size:1.05rem}
+    .result{padding:14px}
+    .layout{gap:10px}
+    .sidecol{gap:10px}
+    .panel{padding:12px 13px;border-radius:14px}
+    .hist{max-height:264px}
+    .hrow{grid-template-columns:76px 48px 1fr;padding:5px 8px}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .lamp.on,.chance.show,.result.show,.bump,.statusline.hit{animation:none}
+    .spin-btn{transition:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="tophead">
+    <h1>ジャグラー設定推測シミュレーター</h1>
+    <p class="sub">マイジャグラーV｜設定は1〜6のどれか。ぶどう・BIG・REGの確率だけを見て当てよう。</p>
+  </div>
+
+  <!-- always-on probabilities -->
+  <div class="probbar num" aria-label="現在の確率（ぶどう・BIG・REG）">
+    <div class="cell grape"><div class="lab">ぶどう確率</div><div class="val"><small>1/</small><span id="topGrape">—</span></div></div>
+    <div class="cell bigp"><div class="lab">BIG確率</div><div class="val"><small>1/</small><span id="topBig">—</span></div></div>
+    <div class="cell regp"><div class="lab">REG確率</div><div class="val"><small>1/</small><span id="topReg">—</span></div></div>
+  </div>
+
+  <div class="layout">
+  <div class="maincol">
+  <!-- machine -->
+  <section class="machine" aria-label="スロットマシン">
+    <div class="machine-top">
+      <div class="reels" aria-hidden="true">
+        <div class="reel"><div class="strip" id="strip0"></div></div>
+        <div class="reel"><div class="strip" id="strip1"></div></div>
+        <div class="reel"><div class="strip" id="strip2"></div></div>
+      </div>
+    </div>
+    <div class="gogo">
+      <div class="lamp" id="gogoLamp"><span>GOGO!<span class="ch">CHANCE</span></span></div>
+    </div>
+    <div class="statusline num" id="statusLine">台が選ばれた。設定はヒミツ。まずは回してみよう。</div>
+
+    <!-- BIG / REG counters -->
+    <div class="counters num">
+      <div class="counter big">
+        <div class="name">BIG <span class="cnt"><span id="cntBig">0</span> 回</span></div>
+        <div class="prob"><small>1/</small><span id="probBig">—</span></div>
+      </div>
+      <div class="counter reg">
+        <div class="name">REG <span class="cnt"><span id="cntReg">0</span> 回</span></div>
+        <div class="prob"><small>1/</small><span id="probReg">—</span></div>
+      </div>
+    </div>
+
+    <div class="meta num">
+      <span>総ゲーム数 <b id="statG">0</b> G</span>
+      <span id="nextChanceLabel"></span>
+    </div>
+
+    <!-- spin buttons -->
+    <div class="spin-area">
+      <div class="spin-grid" id="spinGrid">
+        <button type="button" class="spin-btn num" data-spin="500">+500 G<small>最初のチャンスまで</small></button>
+        <button type="button" class="spin-btn num" data-spin="1000">+1,000 G<small>一気に回す</small></button>
+        <button type="button" class="spin-btn num" data-spin="2000">+2,000 G<small>確率を収束させる</small></button>
+        <button type="button" class="spin-btn num" data-spin="5000">+5,000 G<small>終日モード</small></button>
+        <button type="button" class="spin-btn num" data-spin="10000">+10,000 G<small>上限まで全回転</small></button>
+      </div>
+      <p class="kbd-hint">チェックポイント（500G／1,000G／2,000G／以後1,000Gごと）に届くと回転が止まり、「当てるチャンス」が来る。ボタンを押してもチェックポイントは飛び越えない。+5,000 G／+10,000 Gは3倍速で回る。</p>
+    </div>
+
+    <!-- chance -->
+    <div class="chance" id="chancePanel" role="group" aria-label="設定を当てるチャンス">
+      <h2>設定を当てるチャンス！ <span class="num" id="chanceAt">500 G</span> 到達</h2>
+      <p>いま当たれば <span class="pts num" id="chancePts">5,000 点</span><span id="chanceTier"></span>。ぶどう・BIG・REGの確率を見て決めよう。当てにいって外れても正解は明かされず、次のチャンスまで回し続けられる。</p>
+      <div class="guess-grid num" id="guessGrid">
+        <button type="button" class="guess-btn" data-guess="1">設定 1</button>
+        <button type="button" class="guess-btn" data-guess="2">設定 2</button>
+        <button type="button" class="guess-btn" data-guess="3">設定 3</button>
+        <button type="button" class="guess-btn" data-guess="4">設定 4</button>
+        <button type="button" class="guess-btn" data-guess="5">設定 5</button>
+        <button type="button" class="guess-btn" data-guess="6">設定 6</button>
+      </div>
+      <button type="button" class="pass-btn" id="passBtn">パスして回し続ける（まだ自信がない）</button>
+    </div>
+    <div class="wrong-note" id="wrongNote">不正解。このチャンスは消費したけど、正解はまだヒミツ。次のチェックポイントまで回して、もっと確率を収束させよう。</div>
+  </section>
+
+  <!-- result -->
+  <section class="result" id="resultPanel" aria-live="polite">
+    <div class="stars" id="resultStars"></div>
+    <div class="verdict" id="resultVerdict"></div>
+    <div class="score-big num" id="resultScore"></div>
+    <p id="resultDetail" style="margin-top:8px"></p>
+    <button type="button" class="next-btn" id="nextRoundBtn">次の台へ（ラウンド開始）</button>
+  </section>
+  </div><!-- /maincol -->
+
+  <aside class="sidecol">
+    <section class="panel" aria-label="当選履歴">
+      <h2>当選履歴</h2>
+      <div class="hist num" id="histList"></div>
+    </section>
+    <section class="panel" aria-label="スランプグラフ">
+      <h2>スランプグラフ<span class="diffnow num" id="diffNow">現在 0 枚</span></h2>
+      <svg class="slump-svg" id="slumpSvg" viewBox="0 0 320 186" role="img" aria-label="差枚推移グラフ">
+        <line id="slumpZero" x1="40" y1="85" x2="314" y2="85" class="zero"/>
+        <polyline id="slumpLine" points="" class="line"/>
+        <text id="slumpHi" x="35" y="16" text-anchor="end">+0</text>
+        <text id="slumpZeroLab" x="35" y="88" text-anchor="end">0</text>
+        <text id="slumpLo" x="35" y="161" text-anchor="end">0</text>
+        <text x="40" y="176">0 G</text>
+        <text id="slumpXMax" x="314" y="176" text-anchor="end">500 G</text>
+      </svg>
+      <p class="small muted">差枚は簡易モデルで計算：投入3枚/G、BIG 240枚・REG 96枚、ぶどう8枚・チェリー2枚、リプレイは再遊技として近似。</p>
+    </section>
+  </aside>
+  </div><!-- /layout -->
+
+</div>
+
+<script>
+"use strict";
+/* ===== My Juggler V spec (denominators) ===== */
+var SPEC = {
+  big: [273.1, 270.8, 266.4, 254.0, 240.1, 229.1],
+  reg: [409.6, 385.5, 336.1, 290.0, 268.6, 229.1],
+  grape: [5.90, 5.85, 5.80, 5.78, 5.74, 5.66]
+};
+/* 当選契機の内訳（解析値）。BIGは単独＋角チェリー重複に残り（中段チェリー等）を加えると
+   公表合算と一致する。REGは単独＋チェリー重複を公表合算に比例配分して一致させる。 */
+var SPLIT = {
+  bigSolo:   [410.3, 408.7, 413.6, 379.3, 348.7, 345.2],
+  bigCherry: [1418.4, 1406.5, 1393.4, 1297.6, 1210.6, 1165.5],
+  regSolo:   [652.7, 607.7, 500.3, 411.9, 397.2, 333.8],
+  regCherry: [1091.7, 1094.5, 1046.4, 1026.7, 888.4, 759.1]
+};
+var CHECKPOINTS = [500,1000,2000,3000,4000,5000,6000,7000,8000,9000,10000];
+var SCORE_BY_CP = {500:5000,1000:3000,2000:2000,3000:1500,4000:1200,5000:1000,6000:800,7000:650,8000:500,9000:350,10000:200};
+var TIER_BY_CP = {500:"神読み！",1000:"名推理！",2000:"好読み！",3000:"確かな読み！"};
+var MAXG = 10000;
+var TICK_MS = 10; /* 1 tick = 1 G → 100 G/秒（約500G / 5秒） */
+
+/* ===== state ===== */
+var S = null;
+var totalScore = 0;
+var spinning = false, roundOver = false;
+var spinTimer = null, pauseTimer = null;
+
+/* ===== アクセス解析（無料カウンタ hits.sh／画面には何も表示しない） ===== */
+var HIT_BASE = "https://hits.sh/muse.ai/s/ziyagurashe-ding-tui-ce-simiyureta-xsxh6xnxwnxrvzxba/";
+var playCountedThisRound = false;
+function hitPing(name){
+  try{ var im = new Image(); im.src = HIT_BASE + name + ".svg"; }catch(e){}
+}
+
+function $(id){ return document.getElementById(id); }
+function fmt(n){ return n.toLocaleString("ja-JP"); }
+/* フォーカス中のボタンを無効化／非表示にすると、フォーカスが body に落ちて
+   画面が先頭へジャンプする端末がある。状態を変える前に必ずフォーカスを外す。 */
+function blurActive(){ var a = document.activeElement; if(a && a !== document.body && a.blur) a.blur(); }
+
+/* ===== 音声：当選音は実音源MP3（共有動画から切り出し）、リール音は合成 ===== */
+var audioCtx = null;
+function ensureAudio(){
+  if(!audioCtx){
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if(AC){ try{ audioCtx = new AC(); }catch(e){ audioCtx = null; } }
+  }
+  if(audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+}
+/* 当選音：ユーザーが共有した動画「ジャグラーペカり音」から切り出した実音源（約0.82秒）。
+   当選時はこの音だけを鳴らし、合成音は重ねない。 */
+var PEKA_URI = "data:audio/mpeg;base64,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";
+var pekaAudio = null;
+function playPeka(){
+  if(!pekaAudio){
+    pekaAudio = new Audio();
+    pekaAudio.src = PEKA_URI;
+    pekaAudio.preload = "auto";
+  }
+  try{ pekaAudio.currentTime = 0; }catch(e){}
+  var p = pekaAudio.play();
+  if(p && p.catch) p.catch(function(){});
+}
+/* ===== リール回転音（合成：ホワイトノイズをバンドパスに通し、回転速度に連動） ===== */
+var reelNodes = null;
+function startReelSound(){
+  ensureAudio();
+  if(!audioCtx || reelNodes) return;
+  var len = audioCtx.sampleRate;
+  var buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+  var d = buf.getChannelData(0);
+  for(var i=0;i<len;i++) d[i] = Math.random()*2 - 1;
+  var src = audioCtx.createBufferSource(); src.buffer = buf; src.loop = true;
+  var flt = audioCtx.createBiquadFilter(); flt.type = "bandpass"; flt.frequency.value = 480; flt.Q.value = 0.7;
+  var g = audioCtx.createGain(); g.gain.value = 0;
+  src.connect(flt); flt.connect(g); g.connect(audioCtx.destination);
+  src.start();
+  reelNodes = { src: src, flt: flt, g: g };
+}
+function updateReelSound(frac){
+  if(!reelNodes || !audioCtx) return;
+  if(frac < 0) frac = 0; if(frac > 1) frac = 1;
+  var t = audioCtx.currentTime;
+  reelNodes.g.gain.setTargetAtTime(0.055 * frac, t, 0.07);
+  reelNodes.flt.frequency.setTargetAtTime(320 + 880 * frac, t, 0.07);
+  reelNodes.src.playbackRate.setTargetAtTime(0.7 + 0.9 * frac, t, 0.07);
+}
+function stopReelSound(){
+  if(!reelNodes || !audioCtx) return;
+  reelNodes.g.gain.setTargetAtTime(0, audioCtx.currentTime, 0.05);
+}
+/* リール停止の「カチッ」：ごく短い高域ノイズ */
+function playClick(){
+  ensureAudio();
+  if(!audioCtx) return;
+  var t = audioCtx.currentTime;
+  var len = Math.max(1, Math.floor(audioCtx.sampleRate * 0.03));
+  var buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+  var d = buf.getChannelData(0);
+  for(var i=0;i<len;i++) d[i] = (Math.random()*2 - 1) * (1 - i/len);
+  var src = audioCtx.createBufferSource(); src.buffer = buf;
+  var flt = audioCtx.createBiquadFilter(); flt.type = "highpass"; flt.frequency.value = 2500;
+  var ng = audioCtx.createGain();
+  ng.gain.setValueAtTime(0.12, t);
+  ng.gain.exponentialRampToValueAtTime(0.001, t + 0.03);
+  src.connect(flt); flt.connect(ng); ng.connect(audioCtx.destination);
+  src.start(t);
+}
+function probStr(g, c){ if(!g || !c) return "—"; return (g/c).toFixed(1); }
+
+function newRound(){
+  if(spinTimer){ clearInterval(spinTimer); spinTimer = null; }
+  if(pauseTimer){ clearTimeout(pauseTimer); pauseTimer = null; }
+  S = { setting: 1 + Math.floor(Math.random()*6), g:0, big:0, reg:0, grape:0, cpIndex:0,
+        lastBonus:0, hist:[], diff:0, pts:[[0,0]] };
+  roundOver = false; spinning = false;
+  playCountedThisRound = false;
+  $("resultPanel").className = "result";
+  document.querySelectorAll(".spin-btn").forEach(function(x){ x.classList.remove("selected"); });
+  $("wrongNote").classList.remove("show");
+  $("chancePanel").classList.remove("show");
+  $("gogoLamp").classList.remove("on");
+  setReels(["7","BAR","ベル"]);
+  setStatus("新しい台。設定はヒミツ（1〜6）。まずは回してみよう。");
+  renderHist();
+  render();
+}
+function nextCheckpoint(){
+  if(S.cpIndex < CHECKPOINTS.length) return CHECKPOINTS[S.cpIndex];
+  return null;
+}
+
+/* ===== reels（rAF駆動：加速→等速→減速して絵柄へ吸着） ===== */
+var SYMBOLS = [
+  {t:"7", c:"s7"}, {t:"BAR", c:"bar"}, {t:"ぶどう", c:"grape"}, {t:"チェリー", c:"cherry"},
+  {t:"ピエロ", c:"piero"}, {t:"ベル", c:"bell"}, {t:"リプレイ", c:"replay"}
+];
+var CELL = 59, PERIOD = CELL * SYMBOLS.length; /* 413px = 絵柄1周 */
+var VMAX = 6000; /* px/秒 ≒ 102コマ/秒（従来の2倍速） */
+var curVmax = VMAX; /* バッチごとのリール最高速（+5,000G／+10,000Gは3倍） */
+var REDUCED = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+var reelSt = [];
+var rafId = null, rafLast = 0;
+
+function buildStrips(){
+  for(var k=0;k<3;k++){
+    var strip = $("strip"+k), html = "";
+    for(var r=0;r<30;r++) for(var i=0;i<SYMBOLS.length;i++)
+      html += '<div class="sym '+SYMBOLS[i].c+'">'+SYMBOLS[i].t+'</div>';
+    strip.innerHTML = html;
+    reelSt[k] = { el: strip, s: CELL * 7 + PERIOD * 20, v: 0, mode: "idle", tween: null, pending: null, stopAt: 0, onStopped: null };
+    applyReel(reelSt[k]);
+  }
+}
+function symIndex(t){
+  for(var i=0;i<SYMBOLS.length;i++) if(SYMBOLS[i].t === t) return i;
+  return 5;
+}
+function applyReel(R){ R.el.style.transform = "translateY(" + (29.5 - R.s) + "px)"; }
+function wrapReel(R){ if(R.s < PERIOD * 5) R.s += PERIOD * 20; }
+function setReelInstant(k, t){
+  var R = reelSt[k];
+  R.mode = "idle"; R.tween = null; R.pending = null; R.v = 0;
+  R.s = CELL * (7 + symIndex(t)) + PERIOD * 20;
+  R.el.classList.remove("blur");
+  applyReel(R);
+}
+function setReels(finals){
+  for(var k=0;k<3;k++) setReelInstant(k, finals[k]);
+}
+function ensureLoop(){
+  if(rafId !== null) return;
+  rafLast = performance.now();
+  rafId = requestAnimationFrame(reelLoop);
+}
+function reelLoop(t){
+  rafId = null;
+  var dt = Math.min(50, t - rafLast); rafLast = t;
+  var active = false;
+  for(var k=0;k<3;k++){
+    var R = reelSt[k];
+    if(R.mode === "spin"){
+      active = true;
+      if(R.pending !== null && t >= R.stopAt){
+        /* 減速開始：今の速度のまま滑らかに目標コマへ */
+        var tgt = targetS(R.s, R.pending);
+        var dist = Math.abs(tgt - R.s);
+        var v0 = Math.max(R.v, 1400);
+        /* ビタッと止める：減速は短く切り上げて絵柄へ吸着させる */
+        var dur = REDUCED ? 1 : Math.max(130, Math.min(300, dist / v0 * 1000));
+        R.tween = { from: R.s, to: tgt, start: t, dur: dur, settle: true, done: R.onStopped };
+        R.mode = "stop"; R.pending = null;
+      } else {
+        R.v = Math.min(curVmax, R.v + curVmax * dt / 220); /* 約220msで等速へ */
+        R.s -= R.v * dt / 1000; /* 上から下へ流れる向き */
+        wrapReel(R);
+        applyReel(R);
+        R.el.classList.toggle("blur", !REDUCED && R.v > 900);
+      }
+    }
+    if(R.mode === "stop"){
+      active = true;
+      var tw = R.tween;
+      var p = tw.dur > 0 ? Math.min(1, (t - tw.start) / tw.dur) : 1;
+      if(tw.amp !== undefined){
+        R.s = tw.from + tw.amp * Math.sin(Math.PI * p) * (1 - p * 0.4);
+      } else {
+        var e = 1 - (1 - p) * (1 - p); /* easeOutQuad：初速＝現在の回転速度 */
+        R.s = tw.from + (tw.to - tw.from) * e;
+        if(p > 0.4) R.el.classList.remove("blur");
+      }
+      applyReel(R);
+      if(p >= 1){
+        if(tw.settle && !REDUCED){
+          R.tween = { from: tw.to, to: tw.to, amp: 4, start: t, dur: 110, done: tw.done };
+        } else {
+          R.mode = "idle"; R.v = 0; R.s = tw.to; R.tween = null;
+          wrapReel(R); applyReel(R);
+          R.el.classList.remove("blur");
+          if(tw.done){ var d = tw.done; R.onStopped = null; d(); }
+        }
+      }
+    }
+  }
+  if(active){
+    /* 回転音を現在のリール速度に連動させる */
+    var maxV = 0;
+    for(var m=0;m<3;m++){
+      var RR = reelSt[m];
+      var vv = RR.mode === "spin" ? RR.v : (RR.mode === "stop" ? curVmax * 0.3 : 0);
+      if(vv > maxV) maxV = vv;
+    }
+    updateReelSound(curVmax > 0 ? maxV / curVmax : 0);
+    rafId = requestAnimationFrame(reelLoop);
+  } else {
+    stopReelSound();
+  }
+}
+function targetS(s, idx){
+  var j = Math.floor(s / CELL) - 5;
+  while(((j % SYMBOLS.length) + SYMBOLS.length) % SYMBOLS.length !== idx) j--;
+  return j * CELL;
+}
+function startSpinVisual(){
+  startReelSound();
+  for(var k=0;k<3;k++){
+    var R = reelSt[k];
+    R.mode = "spin"; R.tween = null; R.pending = null;
+  }
+  ensureLoop();
+}
+function stopReels(finals, done){
+  var remaining = 3;
+  for(var k=0;k<3;k++){
+    var R = reelSt[k];
+    R.pending = symIndex(finals[k]);
+    R.stopAt = performance.now() + (REDUCED ? 0 : k * 90); /* 左→中→右の順に素早く停止 */
+    R.onStopped = function(){
+      remaining--;
+      if(remaining === 0 && done) done();
+    };
+    if(R.mode !== "spin"){ R.mode = "spin"; }
+  }
+  ensureLoop();
+}
+function randomMiss(){
+  var pool = ["ぶどう","チェリー","ピエロ","ベル","リプレイ","BAR"];
+  return [pool[Math.floor(Math.random()*pool.length)],
+          pool[Math.floor(Math.random()*pool.length)],
+          pool[Math.floor(Math.random()*pool.length)]];
+}
+
+/* ===== spin: 約100G/秒で回し、ボーナス当選時はビタッと止めて一瞬だけペカらせる ===== */
+function doSpin(req){
+  if(spinning || roundOver) return;
+  var cp = nextCheckpoint();
+  var cap = (cp !== null) ? cp : MAXG;
+  var target = Math.min(S.g + req, cap, MAXG);
+  var n = target - S.g;
+  if(n <= 0) return;
+  if(!playCountedThisRound){ playCountedThisRound = true; hitPing("play"); }
+  spinning = true;
+  $("wrongNote").classList.remove("show");
+  $("chancePanel").classList.remove("show");
+  $("gogoLamp").classList.remove("on");
+  setSpinEnabled(false);
+
+  /* このバッチの当選ゲームを先に抽選しておく（契機つき：B1=単独BIG / B2=角チェリー重複BIG /
+     B3=その他チェリー重複BIG / R1=単独REG / R2=チェリー重複REG。合算は公表値と一致） */
+  var s = S.setting - 1;
+  var pBig = 1/SPEC.big[s], pReg = 1/SPEC.reg[s], pGrape = 1/SPEC.grape[s];
+  var pBigSolo = 1/SPLIT.bigSolo[s], pBigCherry = 1/SPLIT.bigCherry[s];
+  var rsSolo = 1/SPLIT.regSolo[s], rsCherry = 1/SPLIT.regCherry[s];
+  var rsScale = pReg / (rsSolo + rsCherry);
+  var pRegSolo = rsSolo * rsScale;
+  var events = {};
+  for(var i=0;i<n;i++){
+    var r = Math.random();
+    if(r < pBigSolo) events[i] = "B1";
+    else if(r < pBigSolo + pBigCherry) events[i] = "B2";
+    else if(r < pBig) events[i] = "B3";
+    else if(r < pBig + pRegSolo) events[i] = "R1";
+    else if(r < pBig + pReg) events[i] = "R2";
+  }
+  var idx = 0, bBig = 0, bReg = 0;
+  var perTick = (req >= 5000) ? 3 : 1; /* +5,000G／+10,000Gは3倍速（約300G/秒） */
+  curVmax = (req >= 5000) ? VMAX * 3 : VMAX;
+  startSpinVisual();
+  setStatus("回転中…");
+
+  function finishBatch(){
+    spinning = false;
+    S.pts.push([S.g, S.diff]);
+    if(!events[n-1]) stopReels(randomMiss(), function(){ playClick(); });
+    var msg = "+" + fmt(n) + " G 回した ｜ BIG " + bBig + " 回 ・ REG " + bReg + " 回";
+    setStatus(msg);
+    render();
+    var cpNow = nextCheckpoint();
+    if(cpNow !== null && S.g >= cpNow && !roundOver){
+      showChance(cpNow);
+    } else if(S.g >= MAXG && !roundOver){
+      finishOut();
+    } else {
+      setSpinEnabled(true);
+    }
+  }
+  function stepOne(){
+    var type = events[idx];
+    idx++; S.g++;
+    var grapeHit = Math.random() < pGrape;
+    if(grapeHit) S.grape++;
+    var delta = -3; /* 投入3枚 */
+    if(type){
+      var isBig = type.charAt(0) === "B";
+      var cherry = type.charAt(1) !== "1";
+      if(isBig){ S.big++; bBig++; delta += 240; } else { S.reg++; bReg++; delta += 96; }
+      S.diff += delta;
+      S.hist.push({ g: S.g - S.lastBonus, type: isBig ? "big" : "reg", trig: cherry ? "cherry" : "solo" });
+      S.lastBonus = S.g;
+      S.pts.push([S.g, S.diff]);
+      renderHist();
+      render();
+      /* 当選：リールをビタッと止めてペカらせ、間を置かず次へ（チェリー重複は左リールにチェリー） */
+      clearInterval(spinTimer); spinTimer = null;
+      stopReels(isBig ? (cherry ? ["チェリー","7","7"] : ["7","7","7"])
+                      : (cherry ? ["チェリー","7","BAR"] : ["7","7","BAR"]),
+                function(){ playClick(); });
+      $("gogoLamp").classList.add("on");
+      var sl = $("statusLine");
+      sl.classList.remove("hit"); void sl.offsetWidth; sl.classList.add("hit");
+      playPeka();
+      setStatus(isBig ? '<span class="pink">ペカッ！ BIG当選</span>' : '<span class="pink">ペカッ！ REG当選</span>');
+      pauseTimer = setTimeout(function(){
+        pauseTimer = null;
+        $("gogoLamp").classList.remove("on");
+        if(idx >= n){ finishBatch(); return; }
+        startSpinVisual();
+        setStatus("回転中…");
+        spinTimer = setInterval(step, TICK_MS);
+      }, 350);
+      return true;
+    }
+    if(grapeHit) delta += 8;
+    else if(Math.random() < 1/7.3) delta += 3; /* リプレイ＝再遊技で投入分が戻る */
+    else if(Math.random() < 1/36) delta += 2;  /* チェリー */
+    S.diff += delta;
+    if(S.g % 10 === 0) S.pts.push([S.g, S.diff]);
+    if(idx % 10 === 0) render();
+    if(idx >= n){
+      clearInterval(spinTimer); spinTimer = null;
+      render();
+      finishBatch();
+      return true;
+    }
+    return false;
+  }
+  function step(){
+    for(var q=0;q<perTick;q++){ if(stepOne()) return; }
+  }
+  spinTimer = setInterval(step, TICK_MS);
+}
+function setStatus(html){ $("statusLine").innerHTML = html; }
+function setSpinEnabled(on){
+  if(!on) blurActive(); /* フォーカス中のボタンを無効化すると画面が先頭へ跳ぶ端末がある */
+  var btns = document.querySelectorAll(".spin-btn");
+  var remain = MAXG - S.g, cp = nextCheckpoint();
+  var toCp = (cp !== null) ? cp - S.g : remain;
+  btns.forEach(function(b){
+    var v = parseInt(b.getAttribute("data-spin"),10);
+    b.disabled = !on || roundOver || v <= 0 || (toCp <= 0);
+    var small = b.querySelector("small");
+    if(small){
+      if(toCp > 0 && v > toCp) small.textContent = "次のチャンスまで +" + fmt(toCp) + " G で停止";
+      else small.textContent = b.getAttribute("data-note") || "";
+    }
+  });
+}
+
+/* ===== chance ===== */
+function showChance(cp){
+  $("chanceAt").textContent = fmt(cp) + " G";
+  $("chancePts").textContent = fmt(SCORE_BY_CP[cp]) + " 点";
+  $("chanceTier").textContent = TIER_BY_CP[cp] ? "（" + TIER_BY_CP[cp] + "）" : "";
+  if(cp >= MAXG) $("passBtn").textContent = "パスする（＝アウトで終了）";
+  else $("passBtn").textContent = "パスして回し続ける（まだ自信がない）";
+  blurActive();
+  $("chancePanel").classList.add("show");
+  setSpinEnabled(false);
+  $("chancePanel").scrollIntoView({block:"nearest"});
+}
+function consumeCheckpoint(){ S.cpIndex++; }
+function onGuess(g){
+  if(roundOver) return;
+  blurActive(); /* パネルを隠す前にフォーカスを外す（隠れた要素のフォーカス喪失で先頭へ跳ぶのを防ぐ） */
+  var cp = S.g;
+  $("chancePanel").classList.remove("show");
+  if(g === S.setting){ finishWin(cp); return; }
+  if(cp >= MAXG){ finishOut(); return; }
+  consumeCheckpoint();
+  $("wrongNote").classList.add("show");
+  setStatus("不正解… でも正解はまだヒミツ。このまま次のチャンスへ。");
+  render();
+  setSpinEnabled(true);
+}
+function onPass(){
+  blurActive();
+  var cp = S.g;
+  $("chancePanel").classList.remove("show");
+  if(cp >= MAXG){ finishOut(); return; }
+  consumeCheckpoint();
+  setStatus("パスした。次のチェックポイントまで回し続けよう。");
+  render();
+  setSpinEnabled(true);
+}
+
+/* ===== finish ===== */
+function finishWin(cp){
+  roundOver = true;
+  blurActive();
+  S.hist.push({ g: S.g - S.lastBonus, type: "yame" });
+  renderHist();
+  var pts = SCORE_BY_CP[cp] || 200;
+  totalScore += pts;
+  var god = cp <= 500;
+  var panel = $("resultPanel");
+  panel.className = "result show " + (god ? "god" : "win");
+  $("resultStars").textContent = god ? "★ ★ ★ ★ ★" : (cp<=1000 ? "★ ★ ★ ★" : (cp<=3000 ? "★ ★ ★" : "★ ★"));
+  $("resultVerdict").innerHTML = god
+    ? '<span class="godword">神読み！</span> ' + fmt(cp) + ' Gで正解！'
+    : (TIER_BY_CP[cp] || "正解！") + " " + fmt(cp) + " Gで正解！";
+  $("resultScore").textContent = "+" + fmt(pts) + " 点（合計 " + fmt(totalScore) + " 点）";
+  $("resultDetail").innerHTML = god
+    ? "500回転以内での正解は本当にすごい。ボーナス数回ぶんのブレしかない段階で、BIGとREGのペースから <b>設定 " + S.setting + "</b> を言い当てた。"
+    : "正解は <b>設定 " + S.setting + "</b> だった。この時点の実測は BIG 1/" + probStr(S.g,S.big) + "・REG 1/" + probStr(S.g,S.reg) + "。";
+  setSpinEnabled(false);
+  render();
+  panel.scrollIntoView({block:"nearest"});
+}
+function finishOut(){
+  roundOver = true;
+  blurActive();
+  S.hist.push({ g: S.g - S.lastBonus, type: "yame" });
+  renderHist();
+  var panel = $("resultPanel");
+  panel.className = "result show out";
+  $("resultStars").textContent = "";
+  $("resultVerdict").textContent = "アウト… 10,000 Gで当てられなかった";
+  $("resultScore").textContent = "+0 点";
+  $("resultDetail").innerHTML = "正解は <b>設定 " + S.setting + "</b> だった。最終的な実測は BIG 1/" + probStr(S.g,S.big) + "・REG 1/" + probStr(S.g,S.reg) + "。";
+  setSpinEnabled(false);
+  $("chancePanel").classList.remove("show");
+  render();
+  panel.scrollIntoView({block:"nearest"});
+}
+
+/* ===== history & slump graph ===== */
+function renderHist(){
+  var el = $("histList");
+  if(!S.hist.length){
+    el.innerHTML = '<div class="hempty">まだ当選がありません</div>';
+    return;
+  }
+  var html = "";
+  S.hist.forEach(function(h, i){
+    var alt = (i % 2) ? " alt" : "";
+    if(h.type === "yame"){
+      html += '<div class="hrow yame' + alt + '"><span class="hg">' + fmt(h.g) + ' G</span><span class="ht">ヤメ</span><span class="hk"></span></div>';
+    } else {
+      html += '<div class="hrow' + alt + '"><span class="hg">' + fmt(h.g) + ' G</span><span class="ht ' +
+        (h.type === "big" ? "b" : "r") + '">' + (h.type === "big" ? "BIG" : "REG") + '</span><span class="hk">' +
+        (h.trig === "cherry" ? "チェリー重複" : "単独") + '</span></div>';
+    }
+  });
+  el.innerHTML = html;
+  el.scrollTop = el.scrollHeight; /* 履歴欄の中だけを末尾へ（ページは動かさない） */
+}
+function renderGraph(){
+  var pts = S.pts, i;
+  var xMax = Math.max(500, Math.ceil(S.g / 500) * 500);
+  var lo = 0, hi = 0;
+  for(i=0;i<pts.length;i++){
+    if(pts[i][1] < lo) lo = pts[i][1];
+    if(pts[i][1] > hi) hi = pts[i][1];
+  }
+  lo = Math.floor(lo / 100) * 100; hi = Math.ceil(hi / 100) * 100;
+  if(hi - lo < 200){ hi += 100; lo -= 100; }
+  var X0 = 40, X1 = 314, Y0 = 12, Y1 = 158;
+  function sx(g){ return X0 + (X1 - X0) * g / xMax; }
+  function sy(d){ return Y0 + (Y1 - Y0) * (hi - d) / (hi - lo); }
+  var str = "";
+  for(i=0;i<pts.length;i++) str += (i ? " " : "") + sx(pts[i][0]).toFixed(1) + "," + sy(pts[i][1]).toFixed(1);
+  $("slumpLine").setAttribute("points", str);
+  var zy = sy(0), zero = $("slumpZero");
+  zero.setAttribute("y1", zy.toFixed(1)); zero.setAttribute("y2", zy.toFixed(1));
+  $("slumpZeroLab").setAttribute("y", (zy + 3).toFixed(1));
+  $("slumpHi").textContent = "+" + fmt(hi);
+  $("slumpLo").textContent = fmt(lo);
+  $("slumpXMax").textContent = fmt(xMax) + " G";
+  var dn = $("diffNow");
+  dn.textContent = "現在 " + (S.diff > 0 ? "+" : "") + fmt(S.diff) + " 枚";
+  dn.style.color = S.diff > 0 ? "var(--blue)" : (S.diff < 0 ? "var(--red)" : "var(--muted)");
+}
+
+/* ===== render ===== */
+function grapeStr(g, c){ if(!g || !c) return "—"; return (g/c).toFixed(2); }
+var prevCounts = { big: -1, reg: -1 };
+function bump(el){
+  if(!el || REDUCED) return;
+  el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump");
+}
+function render(){
+  if(prevCounts.big >= 0 && S.big > prevCounts.big){
+    bump($("cntBig").parentNode); bump($("probBig")); bump($("topBig").parentNode);
+  }
+  if(prevCounts.reg >= 0 && S.reg > prevCounts.reg){
+    bump($("cntReg").parentNode); bump($("probReg")); bump($("topReg").parentNode);
+  }
+  prevCounts.big = S.big; prevCounts.reg = S.reg;
+  $("cntBig").textContent = fmt(S.big);
+  $("cntReg").textContent = fmt(S.reg);
+  $("probBig").textContent = probStr(S.g, S.big);
+  $("probReg").textContent = probStr(S.g, S.reg);
+  $("topGrape").textContent = grapeStr(S.g, S.grape);
+  $("topBig").textContent = probStr(S.g, S.big);
+  $("topReg").textContent = probStr(S.g, S.reg);
+  $("statG").textContent = fmt(S.g);
+  var cp = nextCheckpoint();
+  if(roundOver){
+    $("nextChanceLabel").textContent = "ラウンド終了";
+  } else if(cp !== null && S.g < cp){
+    $("nextChanceLabel").innerHTML = "次のチャンスまで あと <b>" + fmt(cp - S.g) + "</b> G";
+  } else if(cp !== null){
+    $("nextChanceLabel").innerHTML = "いまが当てるチャンス！";
+  } else {
+    $("nextChanceLabel").innerHTML = "アウトまで あと <b>" + fmt(MAXG - S.g) + "</b> G";
+  }
+  renderGraph();
+  if(!spinning) setSpinEnabled(!roundOver);
+}
+
+/* ===== events ===== */
+document.querySelectorAll(".spin-btn").forEach(function(b){
+  var notes = {"100":"序盤の様子見に","500":"最初のチャンスまで","1000":"一気に回す","2000":"確率を収束させる","5000":"終日モード（3倍速）","10000":"上限まで全回転（3倍速）"};
+  b.setAttribute("data-note", notes[b.getAttribute("data-spin")] || "");
+  b.addEventListener("click", function(){
+    ensureAudio();
+    document.querySelectorAll(".spin-btn").forEach(function(x){ x.classList.remove("selected"); });
+    b.classList.add("selected");
+    doSpin(parseInt(b.getAttribute("data-spin"),10));
+  });
+});
+document.querySelectorAll(".guess-btn").forEach(function(b){
+  b.addEventListener("click", function(){ onGuess(parseInt(b.getAttribute("data-guess"),10)); });
+});
+$("passBtn").addEventListener("click", onPass);
+$("nextRoundBtn").addEventListener("click", function(){
+  blurActive();
+  newRound();
+  window.scrollTo({top:0, behavior:"auto"});
+});
+
+if(window.Audio){ pekaAudio = new Audio(); pekaAudio.src = PEKA_URI; pekaAudio.preload = "auto"; }
+hitPing("visit");
+buildStrips();
+newRound();
+</script>
+</body>
+</html>
