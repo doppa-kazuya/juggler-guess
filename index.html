@@ -457,10 +457,10 @@ function accStr(){
 }
 function xIntent(text){ return "https://x.com/intent/post?text=" + encodeURIComponent(text); }
 function winShareText(cp, pts){
-  return "ジャグラー設定推測シミュレーターで遊んだ！設定" + S.setting + "を" + fmt(cp) + "Gで当てて" + fmt(pts) + "点、合計" + fmt(totalScore) + "点（正解率" + accStr() + "）だった。感想： \n" + GAME_URL;
+  return "ジャグラー設定推測シミュレーターで遊んだ！設定" + S.setting + "を" + fmt(cp) + "Gで当てて" + fmt(pts) + "点、合計" + fmt(totalScore) + "点（正解率" + accStr() + "）だった。感想： \n" + GAME_URL + " @uvuokCCZDLYkgJK";
 }
 function outShareText(){
-  return "ジャグラー設定推測シミュレーターで遊んだ！10,000G回しても設定を当てられずアウト…合計" + fmt(totalScore) + "点（正解率" + accStr() + "）だった。感想： \n" + GAME_URL;
+  return "ジャグラー設定推測シミュレーターで遊んだ！10,000G回しても設定を当てられずアウト…合計" + fmt(totalScore) + "点（正解率" + accStr() + "）だった。感想： \n" + GAME_URL + " @uvuokCCZDLYkgJK";
 }
 var spinning = false, roundOver = false;
 /* 正解後の続行モード：得点は正解時点で確定済み。以後のチェックポイントでは
@@ -1182,7 +1182,7 @@ $("nextRoundBtn").addEventListener("click", function(){
   newRound(); /* 1台終わったら次の台へ自由に進む */
   scrollToMain(); /* 新しい台はメイン画面上部から開始する */
 });
-$("footerXBtn").href = xIntent("ジャグラー設定推測シミュレーターで遊んだ！感想： \n" + GAME_URL);
+$("footerXBtn").href = xIntent("ジャグラー設定推測シミュレーターで遊んだ！感想： \n" + GAME_URL + " @uvuokCCZDLYkgJK");
 if(window.Audio){ pekaAudio = new Audio(); pekaAudio.src = PEKA_URI; pekaAudio.preload = "auto"; }
 hitPing("visit");
 buildStrips();
