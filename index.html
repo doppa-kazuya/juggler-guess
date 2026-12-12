@@ -137,8 +137,11 @@
   @keyframes fadeIn{from{opacity:0}to{opacity:1}}
   .chance-card{border:2px solid var(--gold);background:var(--gold-bg);border-radius:16px;padding:18px;
     width:100%;max-width:520px;max-height:calc(100dvh - 40px);overflow-y:auto;box-shadow:0 18px 50px rgba(0,0,0,.35);
-    animation:panelIn .38s cubic-bezier(.2,.8,.25,1)}
+    animation:popIn .38s cubic-bezier(.34,1.4,.64,1)}
   @keyframes panelIn{from{opacity:0;transform:translateY(10px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+  /* ポップイン（アニメーションカタログ「ポップイン」を軽めに調整）：
+     小さく拡大しながらフェードイン。設定当て・正解の両ポップアップ共通 */
+  @keyframes popIn{0%{opacity:0;transform:scale(.82)}70%{opacity:1;transform:scale(1.03)}100%{opacity:1;transform:scale(1)}}
   .chance h2{font-size:1.2rem}
   .chance .pts{font-weight:800;color:var(--gold)}
   .guess-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
@@ -179,6 +182,17 @@
   .win-close-btn{appearance:none;border:2px solid var(--pink);background:var(--surface);color:var(--pink);border-radius:12px;
     font-size:1.05rem;font-weight:900;padding:12px 22px;cursor:pointer;width:100%;min-height:3.2rem}
   .win-close-btn.primary{border:none;background:var(--pink);color:#fff;font-size:1.1rem;min-height:3.4rem}
+
+  /* ===== 紙吹雪（アニメーションカタログ「紙吹雪」を画面全体に広げた軽量版） =====
+     正解ポップアップ表示時だけ JS が紙片を生成し、数秒で消える。操作は妨げない */
+  .confetti-layer{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+  .confetti-piece{position:absolute;top:-24px;display:block;border-radius:2px;opacity:0;
+    animation-name:confettiFall;animation-timing-function:linear;animation-fill-mode:forwards}
+  @keyframes confettiFall{
+    0%{transform:translate3d(0,-4vh,0) rotate(0deg);opacity:0}
+    8%{opacity:1}
+    100%{transform:translate3d(var(--sway,24px),110vh,0) rotate(var(--spin,540deg));opacity:.85}
+  }
 
   /* ===== result ===== */
   .result{display:none;margin-top:14px;border-radius:16px;padding:18px;border:2px solid var(--line);background:var(--surface);box-shadow:var(--shadow)}
@@ -257,7 +271,7 @@
   }
 
   @media (prefers-reduced-motion: reduce){
-    .lamp.on,.chance.show,.chance-card,.result.show,.bump,.statusline.hit{animation:none}
+    .lamp.on,.chance.show,.chance-card,.result.show,.bump,.statusline.hit,.confetti-piece{animation:none}
     .spin-btn{transition:none}
   }
 </style>
@@ -316,11 +330,9 @@
       <div class="spin-grid" id="spinGrid">
         <button type="button" class="spin-btn num" data-spin="500">+500 G<small>最初のチャンスまで</small></button>
         <button type="button" class="spin-btn num" data-spin="1000">+1,000 G<small>一気に回す</small></button>
-        <button type="button" class="spin-btn num" data-spin="2000">+2,000 G<small>確率を収束させる</small></button>
-        <button type="button" class="spin-btn num" data-spin="5000">+5,000 G<small>終日モード</small></button>
         <button type="button" class="spin-btn num" data-spin="10000">+10,000 G<small>上限まで全回転</small></button>
       </div>
-      <p class="kbd-hint">チェックポイント（500G／1,000G／2,000G／以後1,000Gごと）に届くと回転が止まり、「当てるチャンス」が来る。ボタンを押してもチェックポイントは飛び越えない。+5,000 G／+10,000 Gは3倍速で回る。</p>
+      <p class="kbd-hint">チェックポイント（500G／1,000G／2,000G／以後1,000Gごと）に届くと回転が止まり、「当てるチャンス」が来る。ボタンを押してもチェックポイントは飛び越えない。+10,000 Gは5倍速で回る。</p>
     </div>
 
     <!-- chance (modal popup) -->
@@ -362,6 +374,7 @@
           <button type="button" class="win-close-btn" id="winCloseBtn">この台は終了</button>
         </div>
       </div>
+      <div class="confetti-layer" id="confettiLayer" aria-hidden="true"></div>
     </div>
     <div class="wrong-note" id="wrongNote">不正解。このチャンスは消費したけど、正解はまだヒミツ。次のチェックポイントまで回して、もっと確率を収束させよう。</div>
   </section>
@@ -583,7 +596,7 @@ var SYMBOLS = [
 ];
 var CELL = 59, PERIOD = CELL * SYMBOLS.length; /* 413px = 絵柄1周 */
 var VMAX = 6000; /* px/秒 ≒ 102コマ/秒（従来の2倍速） */
-var curVmax = VMAX; /* バッチごとのリール最高速（+5,000G／+10,000Gは3倍） */
+var curVmax = VMAX; /* バッチごとのリール最高速（+10,000Gは5倍） */
 var REDUCED = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 var reelSt = [];
 var rafId = null, rafLast = 0;
@@ -749,8 +762,8 @@ function doSpin(req){
     else if(r < pBig + pReg) events[i] = "R2";
   }
   var idx = 0, bBig = 0, bReg = 0;
-  var perTick = (req >= 5000) ? 3 : 1; /* +5,000G／+10,000Gは3倍速（約300G/秒） */
-  curVmax = (req >= 5000) ? VMAX * 3 : VMAX;
+  var perTick = (req >= 10000) ? 5 : 1; /* +10,000Gは5倍速（約500G/秒） */
+  curVmax = (req >= 10000) ? VMAX * 5 : VMAX;
   startSpinVisual();
   setStatus("回転中…");
 
@@ -918,6 +931,30 @@ function showWinPopup(cp){
   scrollToMain(); /* 背景はメイン画面（ページ上部）にしておく */
   $("winPanel").classList.add("show");
   lockScroll();
+  launchConfetti(); /* お祝いの紙吹雪（数秒で消える・操作は妨げない） */
+}
+/* 紙吹雪：紙片をランダムに生成して画面全体に舞わせ、約4秒後に片付ける */
+function launchConfetti(){
+  if(REDUCED) return;
+  var layer = $("confettiLayer");
+  layer.innerHTML = "";
+  var colors = ["#e91e63","#ffd54a","#1565c0","#43a047","#7b1fa2","#ff8a65"];
+  for(var i=0;i<30;i++){
+    var p = document.createElement("span");
+    p.className = "confetti-piece";
+    var size = 6 + Math.random() * 7;
+    p.style.left = (Math.random() * 100) + "%";
+    p.style.width = size + "px";
+    p.style.height = (size * (Math.random() < 0.5 ? 1 : 0.45)) + "px";
+    p.style.background = colors[i % colors.length];
+    if(Math.random() < 0.3) p.style.borderRadius = "50%";
+    p.style.setProperty("--sway", ((Math.random() * 120) - 60) + "px");
+    p.style.setProperty("--spin", (360 + Math.random() * 540) + "deg");
+    p.style.animationDuration = (2 + Math.random() * 1.4) + "s";
+    p.style.animationDelay = (Math.random() * 0.7) + "s";
+    layer.appendChild(p);
+  }
+  setTimeout(function(){ layer.innerHTML = ""; }, 4200);
 }
 /* 「もう少し回す」：ポップアップを閉じ、同じ台のまま上限10,000Gまで回し続けられる。
    得点は確定済みで増減せず、続行中のチェックポイントでは設定当ては出ない */
@@ -1075,7 +1112,7 @@ function render(){
 
 /* ===== events ===== */
 document.querySelectorAll(".spin-btn").forEach(function(b){
-  var notes = {"100":"序盤の様子見に","500":"最初のチャンスまで","1000":"一気に回す","2000":"確率を収束させる","5000":"終日モード（3倍速）","10000":"上限まで全回転（3倍速）"};
+  var notes = {"100":"序盤の様子見に","500":"最初のチャンスまで","1000":"一気に回す","10000":"上限まで全回転（5倍速）"};
   b.setAttribute("data-note", notes[b.getAttribute("data-spin")] || "");
   b.addEventListener("click", function(){
     ensureAudio();
