@@ -52,7 +52,7 @@
   .tophead .sub{color:var(--muted);font-size:.9rem;margin-top:2px}
 
   /* ===== always-on probability bar (top, sticky) ===== */
-  .probbar{position:sticky;top:8px;z-index:20;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;
+  .probbar{position:sticky;top:8px;z-index:20;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;
     background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px;
     box-shadow:var(--shadow);margin-bottom:12px}
   .probbar .cell{text-align:center;min-width:0}
@@ -62,6 +62,7 @@
   .probbar .cell.grape .val{color:#7b1fa2}
   .probbar .cell.bigp .val{color:var(--red)}
   .probbar .cell.regp .val{color:var(--blue)}
+  .probbar .cell.totalp .val{color:var(--gold)}
   @media (prefers-color-scheme: dark){ .probbar .cell.grape .val{color:#ce93d8} }
 
   /* ===== machine ===== */
@@ -130,8 +131,13 @@
   .kbd-hint{font-size:.85rem;color:var(--muted);margin-top:8px;text-align:center}
 
   /* ===== chance panel ===== */
-  .chance{margin-top:14px;border:2px solid var(--gold);background:var(--gold-bg);border-radius:16px;padding:16px;display:none}
-  .chance.show{display:block;animation:panelIn .38s cubic-bezier(.2,.8,.25,1)}
+  .chance{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;
+    padding:16px 16px max(16px, env(safe-area-inset-bottom, 0px));background:rgba(8,8,14,.55)}
+  .chance.show{display:flex;animation:fadeIn .22s ease-out}
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  .chance-card{border:2px solid var(--gold);background:var(--gold-bg);border-radius:16px;padding:18px;
+    width:100%;max-width:520px;max-height:calc(100dvh - 40px);overflow-y:auto;box-shadow:0 18px 50px rgba(0,0,0,.35);
+    animation:panelIn .38s cubic-bezier(.2,.8,.25,1)}
   @keyframes panelIn{from{opacity:0;transform:translateY(10px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
   .chance h2{font-size:1.2rem}
   .chance .pts{font-weight:800;color:var(--gold)}
@@ -189,9 +195,9 @@
     h1{font-size:1.18rem}
     .tophead{margin-bottom:8px}
     .tophead .sub{font-size:.8rem;line-height:1.45}
-    .probbar{top:6px;gap:6px;padding:8px;border-radius:12px;margin-bottom:10px}
-    .probbar .cell .lab{font-size:.68rem}
-    .probbar .cell .val{font-size:1.3rem}
+    .probbar{top:6px;gap:4px;padding:8px 6px;border-radius:12px;margin-bottom:10px}
+    .probbar .cell .lab{font-size:.6rem;letter-spacing:0}
+    .probbar .cell .val{font-size:1.02rem}
     .machine{padding:12px;border-radius:14px}
     .reels{gap:6px}
     .reel{border-radius:10px}
@@ -208,7 +214,8 @@
     .spin-btn{font-size:1.12rem;min-height:3.6rem;padding:10px 4px;border-radius:12px}
     .spin-btn:last-child{grid-column:1 / -1}
     .kbd-hint{font-size:.78rem;text-align:left}
-    .chance{padding:13px}
+    .chance{padding:12px 12px max(12px, env(safe-area-inset-bottom, 0px))}
+    .chance-card{padding:14px;border-radius:14px}
     .chance h2{font-size:1.05rem}
     .guess-grid{gap:8px}
     .guess-btn{min-height:3.4rem;font-size:1.05rem}
@@ -221,7 +228,7 @@
   }
 
   @media (prefers-reduced-motion: reduce){
-    .lamp.on,.chance.show,.result.show,.bump,.statusline.hit{animation:none}
+    .lamp.on,.chance.show,.chance-card,.result.show,.bump,.statusline.hit{animation:none}
     .spin-btn{transition:none}
   }
 </style>
@@ -235,10 +242,11 @@
   </div>
 
   <!-- always-on probabilities -->
-  <div class="probbar num" aria-label="現在の確率（ぶどう・BIG・REG）">
+  <div class="probbar num" aria-label="現在の確率（ぶどう・BIG・REG・合算）">
     <div class="cell grape"><div class="lab">ぶどう確率</div><div class="val"><small>1/</small><span id="topGrape">—</span></div></div>
     <div class="cell bigp"><div class="lab">BIG確率</div><div class="val"><small>1/</small><span id="topBig">—</span></div></div>
     <div class="cell regp"><div class="lab">REG確率</div><div class="val"><small>1/</small><span id="topReg">—</span></div></div>
+    <div class="cell totalp"><div class="lab">合算確率</div><div class="val"><small>1/</small><span id="topTotal">—</span></div></div>
   </div>
 
   <div class="layout">
@@ -286,19 +294,21 @@
       <p class="kbd-hint">チェックポイント（500G／1,000G／2,000G／以後1,000Gごと）に届くと回転が止まり、「当てるチャンス」が来る。ボタンを押してもチェックポイントは飛び越えない。+5,000 G／+10,000 Gは3倍速で回る。</p>
     </div>
 
-    <!-- chance -->
-    <div class="chance" id="chancePanel" role="group" aria-label="設定を当てるチャンス">
-      <h2>設定を当てるチャンス！ <span class="num" id="chanceAt">500 G</span> 到達</h2>
-      <p>いま当たれば <span class="pts num" id="chancePts">5,000 点</span><span id="chanceTier"></span>。ぶどう・BIG・REGの確率を見て決めよう。当てにいって外れても正解は明かされず、次のチャンスまで回し続けられる。</p>
-      <div class="guess-grid num" id="guessGrid">
-        <button type="button" class="guess-btn" data-guess="1">設定 1</button>
-        <button type="button" class="guess-btn" data-guess="2">設定 2</button>
-        <button type="button" class="guess-btn" data-guess="3">設定 3</button>
-        <button type="button" class="guess-btn" data-guess="4">設定 4</button>
-        <button type="button" class="guess-btn" data-guess="5">設定 5</button>
-        <button type="button" class="guess-btn" data-guess="6">設定 6</button>
+    <!-- chance (modal popup) -->
+    <div class="chance" id="chancePanel" role="dialog" aria-modal="true" aria-label="設定を当てるチャンス">
+      <div class="chance-card">
+        <h2>設定を当てますか？ <span class="num" id="chanceAt">500 G</span> 到達</h2>
+        <p>いま当たれば <span class="pts num" id="chancePts">5,000 点</span><span id="chanceTier"></span>。ぶどう・BIG・REG・合算の確率を見て決めよう。当てにいって外れても正解は明かされず、次のチャンスまで回し続けられる。</p>
+        <div class="guess-grid num" id="guessGrid">
+          <button type="button" class="guess-btn" data-guess="1">設定 1</button>
+          <button type="button" class="guess-btn" data-guess="2">設定 2</button>
+          <button type="button" class="guess-btn" data-guess="3">設定 3</button>
+          <button type="button" class="guess-btn" data-guess="4">設定 4</button>
+          <button type="button" class="guess-btn" data-guess="5">設定 5</button>
+          <button type="button" class="guess-btn" data-guess="6">設定 6</button>
+        </div>
+        <button type="button" class="pass-btn" id="passBtn">パスして回し続ける（まだ自信がない）</button>
       </div>
-      <button type="button" class="pass-btn" id="passBtn">パスして回し続ける（まだ自信がない）</button>
     </div>
     <div class="wrong-note" id="wrongNote">不正解。このチャンスは消費したけど、正解はまだヒミツ。次のチェックポイントまで回して、もっと確率を収束させよう。</div>
   </section>
@@ -745,7 +755,6 @@ function showChance(cp){
   blurActive();
   $("chancePanel").classList.add("show");
   setSpinEnabled(false);
-  $("chancePanel").scrollIntoView({block:"nearest"});
 }
 function consumeCheckpoint(){ S.cpIndex++; }
 function onGuess(g){
@@ -869,10 +878,10 @@ function bump(el){
 }
 function render(){
   if(prevCounts.big >= 0 && S.big > prevCounts.big){
-    bump($("cntBig").parentNode); bump($("probBig")); bump($("topBig").parentNode);
+    bump($("cntBig").parentNode); bump($("probBig")); bump($("topBig").parentNode); bump($("topTotal").parentNode);
   }
   if(prevCounts.reg >= 0 && S.reg > prevCounts.reg){
-    bump($("cntReg").parentNode); bump($("probReg")); bump($("topReg").parentNode);
+    bump($("cntReg").parentNode); bump($("probReg")); bump($("topReg").parentNode); bump($("topTotal").parentNode);
   }
   prevCounts.big = S.big; prevCounts.reg = S.reg;
   $("cntBig").textContent = fmt(S.big);
@@ -882,6 +891,7 @@ function render(){
   $("topGrape").textContent = grapeStr(S.g, S.grape);
   $("topBig").textContent = probStr(S.g, S.big);
   $("topReg").textContent = probStr(S.g, S.reg);
+  $("topTotal").textContent = probStr(S.g, S.big + S.reg);
   $("statG").textContent = fmt(S.g);
   var cp = nextCheckpoint();
   if(roundOver){
