@@ -127,7 +127,7 @@
   .spin-btn.selected small{color:#ffc9c9}
   .spin-btn:disabled{opacity:.38;cursor:not-allowed;transform:none}
   .spin-btn.selected:disabled{opacity:1}
-  .spin-btn:focus-visible,.guess-btn:focus-visible,.pass-btn:focus-visible,.next-btn:focus-visible,.win-close-btn:focus-visible,.minimize-btn:focus-visible,.restore-btn:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+  .spin-btn:focus-visible,.guess-btn:focus-visible,.pass-btn:focus-visible,.next-btn:focus-visible,.win-close-btn:focus-visible,.win-more-btn:focus-visible,.minimize-btn:focus-visible,.restore-btn:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
   .kbd-hint{font-size:.85rem;color:var(--muted);margin-top:8px;text-align:center}
 
   /* ===== chance panel ===== */
@@ -172,8 +172,13 @@
   .win-setting{font-size:1.15rem;font-weight:800;margin-top:10px}
   .win-pts{font-size:1.55rem;font-weight:900;color:var(--pink);margin-top:6px}
   .win-total{margin-top:2px}
-  .win-close-btn{margin-top:16px;appearance:none;border:none;background:var(--pink);color:#fff;border-radius:12px;
+  .win-note{margin-top:10px}
+  .win-btns{display:grid;gap:10px;margin-top:16px}
+  .win-more-btn{appearance:none;border:none;background:var(--pink);color:#fff;border-radius:12px;
     font-size:1.1rem;font-weight:900;padding:14px 22px;cursor:pointer;width:100%;min-height:3.4rem}
+  .win-close-btn{appearance:none;border:2px solid var(--pink);background:var(--surface);color:var(--pink);border-radius:12px;
+    font-size:1.05rem;font-weight:900;padding:12px 22px;cursor:pointer;width:100%;min-height:3.2rem}
+  .win-close-btn.primary{border:none;background:var(--pink);color:#fff;font-size:1.1rem;min-height:3.4rem}
 
   /* ===== result ===== */
   .result{display:none;margin-top:14px;border-radius:16px;padding:18px;border:2px solid var(--line);background:var(--surface);box-shadow:var(--shadow)}
@@ -351,7 +356,11 @@
         <p class="win-setting" id="winSetting"></p>
         <div class="win-pts num" id="winPts"></div>
         <p class="win-total small muted num" id="winTotal"></p>
-        <button type="button" class="win-close-btn" id="winCloseBtn">つづける</button>
+        <p class="win-note small muted" id="winNote">得点はこの時点で確定済み。続けても増減しません。同じ台を上限10,000Gまで回し続けられます。</p>
+        <div class="win-btns">
+          <button type="button" class="win-more-btn" id="winMoreBtn">もう少し回す</button>
+          <button type="button" class="win-close-btn" id="winCloseBtn">この台は終了</button>
+        </div>
       </div>
     </div>
     <div class="wrong-note" id="wrongNote">不正解。このチャンスは消費したけど、正解はまだヒミツ。次のチェックポイントまで回して、もっと確率を収束させよう。</div>
@@ -416,6 +425,10 @@ var TICK_MS = 10; /* 1 tick = 1 G → 100 G/秒（約500G / 5秒） */
 var S = null;
 var totalScore = 0;
 var spinning = false, roundOver = false;
+/* 正解後の続行モード：得点は正解時点で確定済み。以後のチェックポイントでは
+   設定当てポップアップを出さず、上限10,000Gまで同じ台を回し続けられる */
+var continueMode = false;
+var winCp = null; /* 正解したチェックポイント（結果表示の文言・得点の参照用） */
 var spinTimer = null, pauseTimer = null;
 
 /* ===== アクセス解析（無料カウンタ hits.sh／画面には何も表示しない） ===== */
@@ -545,6 +558,7 @@ function newRound(){
   S = { setting: 1 + Math.floor(Math.random()*6), g:0, big:0, reg:0, grape:0, cpIndex:0,
         lastBonus:0, hist:[], diff:0, pts:[[0,0]] };
   roundOver = false; spinning = false;
+  continueMode = false; winCp = null;
   playCountedThisRound = false;
   $("resultPanel").className = "result";
   document.querySelectorAll(".spin-btn").forEach(function(x){ x.classList.remove("selected"); });
@@ -706,7 +720,7 @@ function randomMiss(){
 function doSpin(req){
   if(spinning || roundOver) return;
   var cp = nextCheckpoint();
-  var cap = (cp !== null) ? cp : MAXG;
+  var cap = continueMode ? MAXG : ((cp !== null) ? cp : MAXG); /* 続行中はチェックポイントで止めず上限まで回す */
   var target = Math.min(S.g + req, cap, MAXG);
   var n = target - S.g;
   if(n <= 0) return;
@@ -748,10 +762,16 @@ function doSpin(req){
     setStatus(msg);
     render();
     var cpNow = nextCheckpoint();
-    if(cpNow !== null && S.g >= cpNow && !roundOver){
-      showChance(cpNow);
-    } else if(S.g >= MAXG && !roundOver){
-      finishOut();
+    if(S.g >= MAXG && !roundOver){
+      if(continueMode){ /* 続行のまま上限到達：台は終了して結果表示へ */
+        finalizeWinResult();
+        $("resultPanel").scrollIntoView({block:"nearest"});
+      }
+      else if(cpNow !== null && S.g >= cpNow){ showChance(cpNow); }
+      else { finishOut(); }
+    } else if(cpNow !== null && S.g >= cpNow && !roundOver){
+      if(continueMode){ consumeCheckpoint(); setSpinEnabled(true); } /* 続行中はポップアップを出さない */
+      else showChance(cpNow);
     } else {
       setSpinEnabled(true);
     }
@@ -818,13 +838,13 @@ function setSpinEnabled(on){
   if(!on) blurActive(); /* フォーカス中のボタンを無効化すると画面が先頭へ跳ぶ端末がある */
   var btns = document.querySelectorAll(".spin-btn");
   var remain = MAXG - S.g, cp = nextCheckpoint();
-  var toCp = (cp !== null) ? cp - S.g : remain;
+  var toCp = continueMode ? remain : ((cp !== null) ? cp - S.g : remain);
   btns.forEach(function(b){
     var v = parseInt(b.getAttribute("data-spin"),10);
     b.disabled = !on || roundOver || v <= 0 || (toCp <= 0);
     var small = b.querySelector("small");
     if(small){
-      if(toCp > 0 && v > toCp) small.textContent = "次のチャンスまで +" + fmt(toCp) + " G で停止";
+      if(!continueMode && toCp > 0 && v > toCp) small.textContent = "次のチャンスまで +" + fmt(toCp) + " G で停止";
       else small.textContent = b.getAttribute("data-note") || "";
     }
   });
@@ -852,7 +872,7 @@ function onGuess(g){
   blurActive(); /* パネルを隠す前にフォーカスを外す（隠れた要素のフォーカス喪失で先頭へ跳ぶのを防ぐ） */
   var cp = S.g;
   closeChance();
-  if(g === S.setting){ finishWin(cp, cp >= MAXG); return; }
+  if(g === S.setting){ showWinPopup(cp); return; }
   if(cp >= MAXG){ finishOut(); return; }
   scrollToMain(); /* 閉じたらメイン画面へ即座に戻る */
   consumeCheckpoint();
@@ -874,13 +894,62 @@ function onPass(){
 }
 
 /* ===== finish ===== */
-function finishWin(cp, toResult){
+/* 正解ポップアップを表示する。得点はこの時点で確定（以後増減しない）。
+   ラウンド自体はまだ終わらせず、「もう少し回す」か「この台は終了」かを選ばせる。
+   最終チェックポイント（10,000G）での正解はもう回せないので、続行ボタンは出さず
+   従来通り結果表示へのボタンのみにする */
+function showWinPopup(cp){
+  blurActive();
+  winCp = cp;
+  var pts = SCORE_BY_CP[cp] || 200;
+  totalScore += pts;
+  var tier = TIER_BY_CP[cp] || "";
+  $("winTier").textContent = tier;
+  $("winTier").style.display = tier ? "" : "none";
+  $("winSetting").innerHTML = "正解は <b>設定 " + S.setting + "</b> だった！";
+  $("winPts").textContent = "+" + fmt(pts) + " 点 獲得！";
+  $("winTotal").textContent = "合計 " + fmt(totalScore) + " 点";
+  var isFinal = cp >= MAXG;
+  $("winMoreBtn").style.display = isFinal ? "none" : "";
+  $("winNote").style.display = isFinal ? "none" : "";
+  var cb = $("winCloseBtn");
+  cb.textContent = isFinal ? "つづける" : "この台は終了";
+  cb.classList.toggle("primary", isFinal);
+  scrollToMain(); /* 背景はメイン画面（ページ上部）にしておく */
+  $("winPanel").classList.add("show");
+  lockScroll();
+}
+/* 「もう少し回す」：ポップアップを閉じ、同じ台のまま上限10,000Gまで回し続けられる。
+   得点は確定済みで増減せず、続行中のチェックポイントでは設定当ては出ない */
+function onWinMore(){
+  blurActive();
+  $("winPanel").classList.remove("show");
+  unlockScroll();
+  continueMode = true;
+  consumeCheckpoint(); /* 正解したチェックポイントは消費済みとして先へ進める */
+  scrollToMain();
+  setStatus("得点は確定済み。このまま上限 10,000 G まで回せる。");
+  render();
+  setSpinEnabled(true);
+}
+/* 「この台は終了」（最終CPでは「つづける」）：ポップアップを閉じて結果表示へ進む */
+function closeWinPopup(){
+  blurActive();
+  $("winPanel").classList.remove("show");
+  unlockScroll();
+  finalizeWinResult();
+  $("resultPanel").scrollIntoView({block:"nearest"});
+}
+/* 正解ラウンドの結果表示を確定させる（台終了／続行して上限到達のどちらでも使う） */
+function finalizeWinResult(){
+  var cp = (winCp !== null) ? winCp : S.g;
+  winCp = null;
+  continueMode = false;
   roundOver = true;
   blurActive();
   S.hist.push({ g: S.g - S.lastBonus, type: "yame" });
   renderHist();
   var pts = SCORE_BY_CP[cp] || 200;
-  totalScore += pts;
   var god = cp <= 500;
   var panel = $("resultPanel");
   panel.className = "result show " + (god ? "god" : "win");
@@ -889,32 +958,15 @@ function finishWin(cp, toResult){
     ? '<span class="godword">神読み！</span> ' + fmt(cp) + ' Gで正解！'
     : (TIER_BY_CP[cp] || "正解！") + " " + fmt(cp) + " Gで正解！";
   $("resultScore").textContent = "+" + fmt(pts) + " 点（合計 " + fmt(totalScore) + " 点）";
-  $("resultDetail").innerHTML = god
-    ? "500回転以内での正解は本当にすごい。ボーナス数回ぶんのブレしかない段階で、BIGとREGのペースから <b>設定 " + S.setting + "</b> を言い当てた。"
-    : "正解は <b>設定 " + S.setting + "</b> だった。この時点の実測は BIG 1/" + probStr(S.g,S.big) + "・REG 1/" + probStr(S.g,S.reg) + "。";
+  if(S.g > cp){
+    $("resultDetail").innerHTML = "正解は <b>設定 " + S.setting + "</b> だった。その後も回し続けて " + fmt(S.g) + " Gで終了。最終的な実測は BIG 1/" + probStr(S.g,S.big) + "・REG 1/" + probStr(S.g,S.reg) + "。";
+  } else if(god){
+    $("resultDetail").innerHTML = "500回転以内での正解は本当にすごい。ボーナス数回ぶんのブレしかない段階で、BIGとREGのペースから <b>設定 " + S.setting + "</b> を言い当てた。";
+  } else {
+    $("resultDetail").innerHTML = "正解は <b>設定 " + S.setting + "</b> だった。この時点の実測は BIG 1/" + probStr(S.g,S.big) + "・REG 1/" + probStr(S.g,S.reg) + "。";
+  }
   setSpinEnabled(false);
   render();
-  /* 正解ポップアップを表示する。「つづける」で閉じたら通常の流れに戻る：
-     最終CPでの終了なら結果パネル表示へ、それ以外はメイン画面上部へ即時復帰 */
-  pendingWinResult = toResult;
-  var tier = TIER_BY_CP[cp] || "";
-  $("winTier").textContent = tier;
-  $("winTier").style.display = tier ? "" : "none";
-  $("winSetting").innerHTML = "正解は <b>設定 " + S.setting + "</b> だった！";
-  $("winPts").textContent = "+" + fmt(pts) + " 点 獲得！";
-  $("winTotal").textContent = "合計 " + fmt(totalScore) + " 点";
-  scrollToMain(); /* 背景はメイン画面（ページ上部）にしておく */
-  $("winPanel").classList.add("show");
-  lockScroll();
-}
-/* 正解ポップアップを閉じて、通常の結果表示フローへ進む */
-var pendingWinResult = false;
-function closeWinPopup(){
-  blurActive();
-  $("winPanel").classList.remove("show");
-  unlockScroll();
-  if(pendingWinResult){ $("resultPanel").scrollIntoView({block:"nearest"}); } /* 最終CPでの正解フィニッシュは結果パネル表示を優先 */
-  else { scrollToMain(); } /* 通常の正解はメイン画面上部へ即時復帰 */
 }
 function finishOut(){
   roundOver = true;
@@ -1008,6 +1060,8 @@ function render(){
   var cp = nextCheckpoint();
   if(roundOver){
     $("nextChanceLabel").textContent = "ラウンド終了";
+  } else if(continueMode){
+    $("nextChanceLabel").innerHTML = "得点は確定済み｜上限まで あと <b>" + fmt(MAXG - S.g) + "</b> G";
   } else if(cp !== null && S.g < cp){
     $("nextChanceLabel").innerHTML = "次のチャンスまで あと <b>" + fmt(cp - S.g) + "</b> G";
   } else if(cp !== null){
@@ -1049,6 +1103,7 @@ $("restoreBtn").addEventListener("click", function(){
   $("chancePanel").classList.remove("minimized");
   lockScroll();
 });
+$("winMoreBtn").addEventListener("click", onWinMore);
 $("winCloseBtn").addEventListener("click", closeWinPopup);
 $("nextRoundBtn").addEventListener("click", function(){
   blurActive();
