@@ -159,9 +159,9 @@
   .chance-minibar .minibar-text{font-weight:800;font-size:.95rem}
   .restore-btn{flex:none;appearance:none;border:none;background:var(--gold);color:#241c00;border-radius:10px;
     font-size:1rem;font-weight:900;padding:10px 18px;cursor:pointer;min-height:2.8rem}
-  #chancePanel.minimized{background:transparent;align-items:flex-end;
+  #chancePanel.minimized{background:transparent;align-items:flex-end;pointer-events:none;
     padding:10px 10px max(10px, env(safe-area-inset-bottom, 0px))}
-  #chancePanel.minimized .chance-card{max-width:640px;padding:10px 12px;border-radius:12px;animation:none}
+  #chancePanel.minimized .chance-card{max-width:640px;padding:10px 12px;border-radius:12px;animation:none;pointer-events:auto}
   #chancePanel.minimized .chance-body{display:none}
   #chancePanel.minimized .chance-minibar{display:flex}
 
@@ -326,7 +326,7 @@
             <h2>設定を当てますか？ <span class="num" id="chanceAt">500 G</span> 到達</h2>
             <button type="button" class="minimize-btn" id="minimizeBtn">縮小</button>
           </div>
-          <p>いま当たれば <span class="pts num" id="chancePts">5,000 点</span><span id="chanceTier"></span>。ぶどう・BIG・REG・合算の確率を見て決めよう。迷ったら「縮小」で確率バーを見ながら考えられる。当てにいって外れても正解は明かされず、次のチャンスまで回し続けられる。</p>
+          <p>いま当たれば <span class="pts num" id="chancePts">5,000 点</span><span id="chanceTier"></span>。ぶどう・BIG・REG・合算の確率を見て決めよう。迷ったら「縮小」すると、ページをスクロールして確率バーや当選履歴・スランプグラフを見ながら考えられる。当てにいって外れても正解は明かされず、次のチャンスまで回し続けられる。</p>
           <div class="guess-grid num" id="guessGrid">
             <button type="button" class="guess-btn" data-guess="1">設定 1</button>
             <button type="button" class="guess-btn" data-guess="2">設定 2</button>
@@ -1032,14 +1032,20 @@ document.querySelectorAll(".guess-btn").forEach(function(b){
   b.addEventListener("click", function(){ onGuess(parseInt(b.getAttribute("data-guess"),10)); });
 });
 $("passBtn").addEventListener("click", onPass);
-/* 縮小／復帰は見た目だけの切り替え：チェックポイントやゲーム状態には触れない */
+/* 縮小：背景のスクロール固定を解除し、ページ全体を自由にスクロールできるようにする。
+   ミニバーは画面下部に固定表示のまま残る（オーバーレイは透過し、バーだけが操作を受ける）。
+   復帰：通常サイズに戻し、従来通り背景をメイン画面上部の位置で固定する。
+   いずれもチェックポイントやゲーム状態には触れない */
 $("minimizeBtn").addEventListener("click", function(){
   blurActive(); /* 隠れる要素にフォーカスが残ると画面が跳ぶ端末がある */
   $("chancePanel").classList.add("minimized");
+  unlockScroll(); /* 縮小中は当選履歴やスランプグラフまでスクロールして見られる */
 });
 $("restoreBtn").addEventListener("click", function(){
   blurActive();
+  scrollToMain(); /* 戻すときは背景をメイン画面（ページ上部）へ即時移動してから固定する */
   $("chancePanel").classList.remove("minimized");
+  lockScroll();
 });
 $("winCloseBtn").addEventListener("click", closeWinPopup);
 $("nextRoundBtn").addEventListener("click", function(){
