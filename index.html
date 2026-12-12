@@ -144,6 +144,8 @@
   .guess-btn{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;
     font-size:1.15rem;font-weight:900;padding:12px 6px;cursor:pointer;min-height:3.6rem}
   .guess-btn:hover{border-color:var(--gold)}
+  .guess-btn:disabled{opacity:.35;cursor:not-allowed;background:var(--surface2);color:var(--muted);text-decoration:line-through}
+  .guess-btn:disabled:hover{border-color:var(--line)}
   .pass-btn{margin-top:10px;width:100%;appearance:none;border:1px dashed var(--muted);background:transparent;color:var(--ink);
     border-radius:12px;font-size:1rem;font-weight:800;padding:12px;cursor:pointer;min-height:3.2rem}
   .wrong-note{display:none;margin-top:12px;border:1px solid var(--red);color:var(--red);border-radius:12px;padding:10px 14px;font-weight:800;background:var(--surface)}
@@ -177,6 +179,17 @@
   .win-close-btn{appearance:none;border:2px solid var(--pink);background:var(--surface);color:var(--pink);border-radius:12px;
     font-size:1.05rem;font-weight:900;padding:12px 22px;cursor:pointer;width:100%;min-height:3.2rem}
   .win-close-btn.primary{border:none;background:var(--pink);color:#fff;font-size:1.1rem;min-height:3.4rem}
+  /* X投稿ボタン（結果ポップアップ内）：既存ボタンと同じ見た目のリンク */
+  .win-btns a.win-x-btn{display:flex;align-items:center;justify-content:center;text-decoration:none}
+  .result-x-btn{margin-top:10px;display:flex;align-items:center;justify-content:center;width:100%;min-height:3.2rem;
+    border:2px solid var(--pink);background:var(--surface);color:var(--pink);border-radius:12px;
+    font-size:1.05rem;font-weight:900;padding:12px 22px;text-decoration:none}
+  .win-x-btn:focus-visible,.result-x-btn:focus-visible,.x-footer a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+  /* 画面下部の常設X投稿リンク（小さめ） */
+  .x-footer{margin-top:20px;text-align:center}
+  .x-footer a{display:inline-flex;align-items:center;justify-content:center;min-height:2.75rem;
+    border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;
+    padding:9px 20px;font-size:.92rem;font-weight:800;text-decoration:none;box-shadow:var(--shadow)}
 
   /* ===== 紙吹雪（アニメーションカタログ「紙吹雪」を画面全体に広げた軽量版） =====
      正解ポップアップ表示時だけ JS が紙片を生成し、数秒で消える。操作は妨げない */
@@ -349,7 +362,7 @@
             <h2>設定を当てますか？ <span class="num" id="chanceAt">500 G</span> 到達</h2>
             <button type="button" class="minimize-btn" id="minimizeBtn">縮小</button>
           </div>
-          <p>いま当たれば <span class="pts num" id="chancePts">5,000 点</span><span id="chanceTier"></span>。ぶどう・BIG・REG・合算の確率を見て決めよう。迷ったら「縮小」すると、ページをスクロールして確率バーや当選履歴・スランプグラフを見ながら考えられる。当てにいって外れても正解は明かされず、次のチャンスまで回し続けられる。</p>
+          <p>いま当たれば <span class="pts num" id="chancePts">5,000 点</span><span id="chanceTier"></span>。ぶどう・BIG・REG・合算の確率を見て決めよう。迷ったら「縮小」すると、ページをスクロールして確率バーや当選履歴・スランプグラフを見ながら考えられる。当てにいって外れても正解は明かされず、次のチャンスまで回し続けられる。ただし、一度外した設定はこの台の間はもう選べない。</p>
           <div class="guess-grid num" id="guessGrid">
             <button type="button" class="guess-btn" data-guess="1">設定 1</button>
             <button type="button" class="guess-btn" data-guess="2">設定 2</button>
@@ -378,6 +391,7 @@
         <div class="win-btns">
           <button type="button" class="win-more-btn" id="winMoreBtn">もう少し回す</button>
           <button type="button" class="win-close-btn" id="winCloseBtn">この台は終了</button>
+          <a class="win-close-btn win-x-btn" id="winXBtn" href="#" target="_blank" rel="noopener">感想をXで送る</a>
         </div>
       </div>
       <div class="confetti-layer" id="confettiLayer" aria-hidden="true"></div>
@@ -398,7 +412,13 @@
     <div class="score-big num" id="resultScore"></div>
     <p id="resultDetail" style="margin-top:8px"></p>
     <button type="button" class="next-btn" id="nextRoundBtn">次の台へ</button>
+    <a class="result-x-btn" id="resultXBtn" href="#" target="_blank" rel="noopener">感想をXで送る</a>
   </section>
+
+  <!-- 常設：感想をXで送る（結果なしの汎用文面） -->
+  <div class="x-footer">
+    <a id="footerXBtn" href="#" target="_blank" rel="noopener">遊んだ感想をXで送る</a>
+  </div>
 
 </div>
 
@@ -427,6 +447,21 @@ var TICK_MS = 10; /* 1 tick = 1 G → 100 G/秒（約500G / 5秒） */
 /* ===== state ===== */
 var S = null;
 var totalScore = 0; /* 台をまたいだ合計得点（自由に次の台へ進む形式） */
+var statGuesses = 0, statCorrect = 0; /* 設定当ての挑戦回数と正解数（X投稿文面の正解率用） */
+
+/* ===== X投稿（感想を送る） ===== */
+var GAME_URL = "https://doppa-kazuya.github.io/juggler-guess/";
+function accStr(){
+  if(!statGuesses) return "0%";
+  return Math.round(statCorrect / statGuesses * 100) + "%";
+}
+function xIntent(text){ return "https://x.com/intent/post?text=" + encodeURIComponent(text); }
+function winShareText(cp, pts){
+  return "ジャグラー設定推測シミュレーターで遊んだ！設定" + S.setting + "を" + fmt(cp) + "Gで当てて" + fmt(pts) + "点、合計" + fmt(totalScore) + "点（正解率" + accStr() + "）だった。感想： \n" + GAME_URL;
+}
+function outShareText(){
+  return "ジャグラー設定推測シミュレーターで遊んだ！10,000G回しても設定を当てられずアウト…合計" + fmt(totalScore) + "点（正解率" + accStr() + "）だった。感想： \n" + GAME_URL;
+}
 var spinning = false, roundOver = false;
 /* 正解後の続行モード：得点は正解時点で確定済み。以後のチェックポイントでは
    設定当てポップアップを出さず、上限10,000Gまで同じ台を回し続けられる */
@@ -559,13 +594,14 @@ function newRound(){
   if(spinTimer){ clearInterval(spinTimer); spinTimer = null; }
   if(pauseTimer){ clearTimeout(pauseTimer); pauseTimer = null; }
   S = { setting: 1 + Math.floor(Math.random()*6), g:0, big:0, reg:0, grape:0, cpIndex:0,
-        lastBonus:0, hist:[], diff:0, pts:[[0,0]] };
+        lastBonus:0, hist:[], diff:0, pts:[[0,0]], wrong:{} };
   roundOver = false; spinning = false;
   continueMode = false; winCp = null;
   playCountedThisRound = false;
   $("resultPanel").className = "result";
   document.querySelectorAll(".spin-btn").forEach(function(x){ x.classList.remove("selected"); });
   $("wrongNote").classList.remove("show");
+  document.querySelectorAll(".guess-btn").forEach(function(b){ b.disabled = false; }); /* 新しい台では外れ記録をリセット */
   $("winPanel").classList.remove("show");
   closeChance();
   $("gogoLamp").classList.remove("on");
@@ -855,6 +891,10 @@ function setSpinEnabled(on){
 
 /* ===== chance ===== */
 function showChance(cp){
+  /* この台で一度外した設定は、次回以降のチャンスでは選べない（グレーアウト） */
+  document.querySelectorAll(".guess-btn").forEach(function(b){
+    b.disabled = !!S.wrong[parseInt(b.getAttribute("data-guess"),10)];
+  });
   $("chanceAt").textContent = fmt(cp) + " G";
   $("chancePts").textContent = fmt(SCORE_BY_CP[cp]) + " 点";
   $("minibarAt").textContent = fmt(cp) + " G";
@@ -875,7 +915,9 @@ function onGuess(g){
   blurActive(); /* パネルを隠す前にフォーカスを外す（隠れた要素のフォーカス喪失で先頭へ跳ぶのを防ぐ） */
   var cp = S.g;
   closeChance();
-  if(g === S.setting){ showWinPopup(cp); return; }
+  statGuesses++;
+  if(g === S.setting){ statCorrect++; showWinPopup(cp); return; }
+  S.wrong[g] = true; /* 外した設定を記録し、この台の間は二度と選べなくする */
   if(cp >= MAXG){ finishOut(); return; }
   scrollToMain(); /* 閉じたらメイン画面へ即座に戻る */
   consumeCheckpoint();
@@ -912,6 +954,7 @@ function showWinPopup(cp){
   $("winSetting").innerHTML = "正解は <b>設定 " + S.setting + "</b> だった！";
   $("winPts").textContent = "+" + fmt(pts) + " 点 獲得！";
   $("winTotal").textContent = "合計 " + fmt(totalScore) + " 点";
+  $("winXBtn").href = xIntent(winShareText(cp, pts));
   var isFinal = cp >= MAXG;
   $("winMoreBtn").style.display = isFinal ? "none" : "";
   $("winNote").style.display = isFinal ? "none" : "";
@@ -985,6 +1028,7 @@ function finalizeWinResult(){
     ? '<span class="godword">神読み！</span> ' + fmt(cp) + ' Gで正解！'
     : (TIER_BY_CP[cp] || "正解！") + " " + fmt(cp) + " Gで正解！";
   $("resultScore").textContent = "+" + fmt(pts) + " 点（合計 " + fmt(totalScore) + " 点）";
+  $("resultXBtn").href = xIntent(winShareText(cp, pts));
   if(S.g > cp){
     $("resultDetail").innerHTML = "正解は <b>設定 " + S.setting + "</b> だった。その後も回し続けて " + fmt(S.g) + " Gで終了。最終的な実測は BIG 1/" + probStr(S.g,S.big) + "・REG 1/" + probStr(S.g,S.reg) + "。";
   } else if(god){
@@ -1005,6 +1049,7 @@ function finishOut(){
   $("resultStars").textContent = "";
   $("resultVerdict").textContent = "アウト… 10,000 Gで当てられなかった";
   $("resultScore").textContent = "+0 点";
+  $("resultXBtn").href = xIntent(outShareText());
   $("resultDetail").innerHTML = "正解は <b>設定 " + S.setting + "</b> だった。最終的な実測は BIG 1/" + probStr(S.g,S.big) + "・REG 1/" + probStr(S.g,S.reg) + "。";
   setSpinEnabled(false);
   closeChance();
@@ -1137,6 +1182,7 @@ $("nextRoundBtn").addEventListener("click", function(){
   newRound(); /* 1台終わったら次の台へ自由に進む */
   scrollToMain(); /* 新しい台はメイン画面上部から開始する */
 });
+$("footerXBtn").href = xIntent("ジャグラー設定推測シミュレーターで遊んだ！感想： \n" + GAME_URL);
 if(window.Audio){ pekaAudio = new Audio(); pekaAudio.src = PEKA_URI; pekaAudio.preload = "auto"; }
 hitPing("visit");
 buildStrips();
