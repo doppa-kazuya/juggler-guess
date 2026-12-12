@@ -127,7 +127,7 @@
   .spin-btn.selected small{color:#ffc9c9}
   .spin-btn:disabled{opacity:.38;cursor:not-allowed;transform:none}
   .spin-btn.selected:disabled{opacity:1}
-  .spin-btn:focus-visible,.guess-btn:focus-visible,.pass-btn:focus-visible,.next-btn:focus-visible,.win-close-btn:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+  .spin-btn:focus-visible,.guess-btn:focus-visible,.pass-btn:focus-visible,.next-btn:focus-visible,.win-close-btn:focus-visible,.minimize-btn:focus-visible,.restore-btn:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
   .kbd-hint{font-size:.85rem;color:var(--muted);margin-top:8px;text-align:center}
 
   /* ===== chance panel ===== */
@@ -150,6 +150,20 @@
     border-radius:12px;font-size:1rem;font-weight:800;padding:12px;cursor:pointer;min-height:3.2rem}
   .wrong-note{display:none;margin-top:12px;border:1px solid var(--red);color:var(--red);border-radius:12px;padding:10px 14px;font-weight:800;background:var(--surface)}
   .wrong-note.show{display:block}
+
+  /* ===== chance minimize（縮小バー：確率バーを見ながら考えられる） ===== */
+  .chance-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+  .minimize-btn{flex:none;appearance:none;border:1px solid var(--gold);background:var(--surface);color:var(--ink);
+    border-radius:999px;font-size:.85rem;font-weight:800;padding:6px 14px;cursor:pointer;min-height:2.4rem}
+  .chance-minibar{display:none;align-items:center;justify-content:space-between;gap:10px}
+  .chance-minibar .minibar-text{font-weight:800;font-size:.95rem}
+  .restore-btn{flex:none;appearance:none;border:none;background:var(--gold);color:#241c00;border-radius:10px;
+    font-size:1rem;font-weight:900;padding:10px 18px;cursor:pointer;min-height:2.8rem}
+  #chancePanel.minimized{background:transparent;align-items:flex-end;
+    padding:10px 10px max(10px, env(safe-area-inset-bottom, 0px))}
+  #chancePanel.minimized .chance-card{max-width:640px;padding:10px 12px;border-radius:12px;animation:none}
+  #chancePanel.minimized .chance-body{display:none}
+  #chancePanel.minimized .chance-minibar{display:flex}
 
   /* ===== win popup (正解モーダル) ===== */
   .win-card{border-color:var(--pink);background:var(--surface);text-align:center}
@@ -307,17 +321,26 @@
     <!-- chance (modal popup) -->
     <div class="chance" id="chancePanel" role="dialog" aria-modal="true" aria-label="設定を当てるチャンス">
       <div class="chance-card">
-        <h2>設定を当てますか？ <span class="num" id="chanceAt">500 G</span> 到達</h2>
-        <p>いま当たれば <span class="pts num" id="chancePts">5,000 点</span><span id="chanceTier"></span>。ぶどう・BIG・REG・合算の確率を見て決めよう。当てにいって外れても正解は明かされず、次のチャンスまで回し続けられる。</p>
-        <div class="guess-grid num" id="guessGrid">
-          <button type="button" class="guess-btn" data-guess="1">設定 1</button>
-          <button type="button" class="guess-btn" data-guess="2">設定 2</button>
-          <button type="button" class="guess-btn" data-guess="3">設定 3</button>
-          <button type="button" class="guess-btn" data-guess="4">設定 4</button>
-          <button type="button" class="guess-btn" data-guess="5">設定 5</button>
-          <button type="button" class="guess-btn" data-guess="6">設定 6</button>
+        <div class="chance-body">
+          <div class="chance-head">
+            <h2>設定を当てますか？ <span class="num" id="chanceAt">500 G</span> 到達</h2>
+            <button type="button" class="minimize-btn" id="minimizeBtn">縮小</button>
+          </div>
+          <p>いま当たれば <span class="pts num" id="chancePts">5,000 点</span><span id="chanceTier"></span>。ぶどう・BIG・REG・合算の確率を見て決めよう。迷ったら「縮小」で確率バーを見ながら考えられる。当てにいって外れても正解は明かされず、次のチャンスまで回し続けられる。</p>
+          <div class="guess-grid num" id="guessGrid">
+            <button type="button" class="guess-btn" data-guess="1">設定 1</button>
+            <button type="button" class="guess-btn" data-guess="2">設定 2</button>
+            <button type="button" class="guess-btn" data-guess="3">設定 3</button>
+            <button type="button" class="guess-btn" data-guess="4">設定 4</button>
+            <button type="button" class="guess-btn" data-guess="5">設定 5</button>
+            <button type="button" class="guess-btn" data-guess="6">設定 6</button>
+          </div>
+          <button type="button" class="pass-btn" id="passBtn">パスして回し続ける（まだ自信がない）</button>
         </div>
-        <button type="button" class="pass-btn" id="passBtn">パスして回し続ける（まだ自信がない）</button>
+        <div class="chance-minibar">
+          <span class="minibar-text num">設定当て中：<span id="minibarAt">500 G</span> 到達・いま当たれば <span id="minibarPts">5,000 点</span></span>
+          <button type="button" class="restore-btn" id="restoreBtn">戻す</button>
+        </div>
       </div>
     </div>
     <!-- win popup (正解モーダル) -->
@@ -439,6 +462,7 @@ function unlockScroll(){
 }
 function closeChance(){
   $("chancePanel").classList.remove("show");
+  $("chancePanel").classList.remove("minimized");
   unlockScroll();
 }
 function scrollToMain(){
@@ -808,11 +832,14 @@ function setSpinEnabled(on){
 function showChance(cp){
   $("chanceAt").textContent = fmt(cp) + " G";
   $("chancePts").textContent = fmt(SCORE_BY_CP[cp]) + " 点";
+  $("minibarAt").textContent = fmt(cp) + " G";
+  $("minibarPts").textContent = fmt(SCORE_BY_CP[cp]) + " 点";
   $("chanceTier").textContent = TIER_BY_CP[cp] ? "（" + TIER_BY_CP[cp] + "）" : "";
   if(cp >= MAXG) $("passBtn").textContent = "パスする（＝アウトで終了）";
   else $("passBtn").textContent = "パスして回し続ける（まだ自信がない）";
   blurActive();
   scrollToMain(); /* 背景をまずメイン画面（ページ上部）へ即時移動してから、その位置で固定する */
+  $("chancePanel").classList.remove("minimized"); /* 開くときは必ず通常サイズで */
   $("chancePanel").classList.add("show");
   lockScroll();
   setSpinEnabled(false);
@@ -1005,6 +1032,15 @@ document.querySelectorAll(".guess-btn").forEach(function(b){
   b.addEventListener("click", function(){ onGuess(parseInt(b.getAttribute("data-guess"),10)); });
 });
 $("passBtn").addEventListener("click", onPass);
+/* 縮小／復帰は見た目だけの切り替え：チェックポイントやゲーム状態には触れない */
+$("minimizeBtn").addEventListener("click", function(){
+  blurActive(); /* 隠れる要素にフォーカスが残ると画面が跳ぶ端末がある */
+  $("chancePanel").classList.add("minimized");
+});
+$("restoreBtn").addEventListener("click", function(){
+  blurActive();
+  $("chancePanel").classList.remove("minimized");
+});
 $("winCloseBtn").addEventListener("click", closeWinPopup);
 $("nextRoundBtn").addEventListener("click", function(){
   blurActive();
