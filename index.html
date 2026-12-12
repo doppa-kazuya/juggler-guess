@@ -387,6 +387,43 @@ function fmt(n){ return n.toLocaleString("ja-JP"); }
    画面が先頭へジャンプする端末がある。状態を変える前に必ずフォーカスを外す。 */
 function blurActive(){ var a = document.activeElement; if(a && a !== document.body && a.blur) a.blur(); }
 
+/* ===== モーダル表示中は背景を固定し、閉じたらメイン画面へ戻す =====
+   開くときはまずメイン画面（リールと確率バーが見えるページ上部）へ即時移動し、
+   その位置で body を固定する（下部を見ていても背後はメイン画面になる）。
+   閉じるときは固定を解除し、メイン画面上部へスムーズスクロールなしで即座に戻す。
+   例外は最終チェックポイントで終了したときだけで、その場合は結果パネル表示を優先する。 */
+var scrollLocked = false, lockedScrollY = 0;
+function lockScroll(){
+  if(scrollLocked) return;
+  scrollLocked = true;
+  lockedScrollY = window.scrollY || window.pageYOffset || 0;
+  var b = document.body;
+  b.style.position = "fixed";
+  b.style.top = (-lockedScrollY) + "px";
+  b.style.left = "0";
+  b.style.right = "0";
+  b.style.width = "100%";
+  b.style.overflow = "hidden";
+}
+function unlockScroll(){
+  if(!scrollLocked) return;
+  scrollLocked = false;
+  var b = document.body;
+  b.style.position = "";
+  b.style.top = "";
+  b.style.left = "";
+  b.style.right = "";
+  b.style.width = "";
+  b.style.overflow = "";
+}
+function closeChance(){
+  $("chancePanel").classList.remove("show");
+  unlockScroll();
+}
+function scrollToMain(){
+  window.scrollTo(0, 0); /* behavior指定なし＝即時復帰 */
+}
+
 /* ===== 音声：当選音は実音源MP3（共有動画から切り出し）、リール音は合成 ===== */
 var audioCtx = null;
 function ensureAudio(){
@@ -467,7 +504,7 @@ function newRound(){
   $("resultPanel").className = "result";
   document.querySelectorAll(".spin-btn").forEach(function(x){ x.classList.remove("selected"); });
   $("wrongNote").classList.remove("show");
-  $("chancePanel").classList.remove("show");
+  closeChance();
   $("gogoLamp").classList.remove("on");
   setReels(["7","BAR","ベル"]);
   setStatus("新しい台。設定はヒミツ（1〜6）。まずは回してみよう。");
@@ -630,7 +667,7 @@ function doSpin(req){
   if(!playCountedThisRound){ playCountedThisRound = true; hitPing("play"); }
   spinning = true;
   $("wrongNote").classList.remove("show");
-  $("chancePanel").classList.remove("show");
+  closeChance();
   $("gogoLamp").classList.remove("on");
   setSpinEnabled(false);
 
@@ -753,7 +790,9 @@ function showChance(cp){
   if(cp >= MAXG) $("passBtn").textContent = "パスする（＝アウトで終了）";
   else $("passBtn").textContent = "パスして回し続ける（まだ自信がない）";
   blurActive();
+  scrollToMain(); /* 背景をまずメイン画面（ページ上部）へ即時移動してから、その位置で固定する */
   $("chancePanel").classList.add("show");
+  lockScroll();
   setSpinEnabled(false);
 }
 function consumeCheckpoint(){ S.cpIndex++; }
@@ -761,9 +800,10 @@ function onGuess(g){
   if(roundOver) return;
   blurActive(); /* パネルを隠す前にフォーカスを外す（隠れた要素のフォーカス喪失で先頭へ跳ぶのを防ぐ） */
   var cp = S.g;
-  $("chancePanel").classList.remove("show");
-  if(g === S.setting){ finishWin(cp); return; }
+  closeChance();
+  if(g === S.setting){ finishWin(cp, cp >= MAXG); return; }
   if(cp >= MAXG){ finishOut(); return; }
+  scrollToMain(); /* 閉じたらメイン画面へ即座に戻る */
   consumeCheckpoint();
   $("wrongNote").classList.add("show");
   setStatus("不正解… でも正解はまだヒミツ。このまま次のチャンスへ。");
@@ -773,8 +813,9 @@ function onGuess(g){
 function onPass(){
   blurActive();
   var cp = S.g;
-  $("chancePanel").classList.remove("show");
+  closeChance();
   if(cp >= MAXG){ finishOut(); return; }
+  scrollToMain(); /* 閉じたらメイン画面へ即座に戻る */
   consumeCheckpoint();
   setStatus("パスした。次のチェックポイントまで回し続けよう。");
   render();
@@ -782,7 +823,7 @@ function onPass(){
 }
 
 /* ===== finish ===== */
-function finishWin(cp){
+function finishWin(cp, toResult){
   roundOver = true;
   blurActive();
   S.hist.push({ g: S.g - S.lastBonus, type: "yame" });
@@ -802,7 +843,8 @@ function finishWin(cp){
     : "正解は <b>設定 " + S.setting + "</b> だった。この時点の実測は BIG 1/" + probStr(S.g,S.big) + "・REG 1/" + probStr(S.g,S.reg) + "。";
   setSpinEnabled(false);
   render();
-  panel.scrollIntoView({block:"nearest"});
+  if(toResult){ panel.scrollIntoView({block:"nearest"}); } /* 最終CPでの正解フィニッシュは結果パネル表示を優先 */
+  else { scrollToMain(); } /* 通常の正解もメイン画面上部へ即時復帰 */
 }
 function finishOut(){
   roundOver = true;
@@ -816,7 +858,7 @@ function finishOut(){
   $("resultScore").textContent = "+0 点";
   $("resultDetail").innerHTML = "正解は <b>設定 " + S.setting + "</b> だった。最終的な実測は BIG 1/" + probStr(S.g,S.big) + "・REG 1/" + probStr(S.g,S.reg) + "。";
   setSpinEnabled(false);
-  $("chancePanel").classList.remove("show");
+  closeChance();
   render();
   panel.scrollIntoView({block:"nearest"});
 }
@@ -925,7 +967,7 @@ $("passBtn").addEventListener("click", onPass);
 $("nextRoundBtn").addEventListener("click", function(){
   blurActive();
   newRound();
-  window.scrollTo({top:0, behavior:"auto"});
+  scrollToMain(); /* 新しいラウンドはメイン画面上部から開始する */
 });
 
 if(window.Audio){ pekaAudio = new Audio(); pekaAudio.src = PEKA_URI; pekaAudio.preload = "auto"; }
