@@ -232,32 +232,34 @@
   .hempty{padding:14px;color:var(--muted);font-size:.9rem;text-align:center}
   /* ===== slump graph (top, right below the probability bar) ===== */
   .slump-top{margin-bottom:12px}
-  .slump-top .slump-svg{max-height:300px}
-  .slump-svg{width:100%;height:auto;display:block}
-  .slump-svg .line{fill:none;stroke:var(--pink);stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+  .slump-svg{width:100%;max-width:336px;height:auto;max-height:128px;display:block;margin:0 auto}
+  .slump-svg .line{fill:none;stroke:var(--pink);stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
   .slump-svg .zero{stroke:var(--muted);stroke-width:1;stroke-dasharray:4 3;opacity:.75}
   .slump-svg text{font-size:9.5px;fill:var(--muted);font-variant-numeric:tabular-nums}
 
   /* ===== smartphone optimization ===== */
   @media (max-width:640px){
     .wrap{padding:10px 10px 28px}
-    h1{font-size:1.18rem}
-    .tophead{margin-bottom:8px}
-    .tophead .sub{font-size:.8rem;line-height:1.45}
-    .probbar{top:6px;gap:4px;padding:8px 6px;border-radius:12px;margin-bottom:10px}
-    .probbar .cell .lab{font-size:.6rem;letter-spacing:0}
-    .probbar .cell .val{font-size:1.02rem}
-    .machine{padding:12px;border-radius:14px}
+    h1{font-size:1.05rem}
+    .tophead{margin-bottom:6px}
+    .tophead .sub{font-size:.72rem;line-height:1.4;margin-top:1px}
+    .probbar{top:6px;gap:4px;padding:7px 5px;border-radius:12px;margin-bottom:8px}
+    .probbar .cell .lab{font-size:.58rem;letter-spacing:0}
+    .probbar .cell .val{font-size:.98rem}
+    .slump-top{padding:10px 12px;margin-bottom:8px}
+    .slump-top h2{font-size:.95rem;margin-bottom:4px}
+    .slump-note{display:none}
+    .machine{padding:10px 12px;border-radius:14px}
     .reels{gap:6px}
-    .reel{border-radius:10px}
-    .gogo{margin-top:8px;padding:5px 8px}
-    .lamp{width:58px;height:35px;font-size:.74rem}
-    .statusline{font-size:.82rem;padding:7px 10px;min-height:2.2rem}
-    .counters{gap:8px;margin-top:10px}
-    .counter{padding:10px 12px;border-radius:12px}
-    .counter .name{font-size:.95rem}
-    .counter .prob{font-size:1.9rem}
-    .meta{font-size:.8rem}
+    .reel{border-radius:10px;height:92px}
+    .gogo{margin-top:6px;padding:4px 7px}
+    .lamp{width:54px;height:32px;font-size:.7rem}
+    .statusline{font-size:.82rem;padding:7px 10px;min-height:2.2rem;margin-top:8px}
+    .counters{gap:8px;margin-top:8px}
+    .counter{padding:8px 10px;border-radius:12px}
+    .counter .name{font-size:.88rem}
+    .counter .prob{font-size:1.5rem}
+    .meta{font-size:.78rem;margin-top:8px}
     .spin-area{margin-top:12px}
     .spin-grid{gap:8px}
     .spin-btn{font-size:1.12rem;min-height:3.6rem;padding:10px 4px;border-radius:12px}
@@ -300,16 +302,16 @@
   <!-- slump graph (top: visible without scrolling, right under the probability bar) -->
   <section class="panel slump-top" aria-label="スランプグラフ">
     <h2>スランプグラフ<span class="diffnow num" id="diffNow">現在 0 枚</span></h2>
-    <svg class="slump-svg" id="slumpSvg" viewBox="0 0 320 186" role="img" aria-label="差枚推移グラフ">
-      <line id="slumpZero" x1="40" y1="85" x2="314" y2="85" class="zero"/>
+    <svg class="slump-svg" id="slumpSvg" viewBox="0 0 320 120" role="img" aria-label="差枚推移グラフ">
+      <line id="slumpZero" x1="40" y1="52" x2="314" y2="52" class="zero"/>
       <polyline id="slumpLine" points="" class="line"/>
-      <text id="slumpHi" x="35" y="16" text-anchor="end">+0</text>
-      <text id="slumpZeroLab" x="35" y="88" text-anchor="end">0</text>
-      <text id="slumpLo" x="35" y="161" text-anchor="end">0</text>
-      <text x="40" y="176">0 G</text>
-      <text id="slumpXMax" x="314" y="176" text-anchor="end">500 G</text>
+      <text id="slumpHi" x="35" y="13" text-anchor="end">+0</text>
+      <text id="slumpZeroLab" x="35" y="55" text-anchor="end">0</text>
+      <text id="slumpLo" x="35" y="95" text-anchor="end">0</text>
+      <text x="40" y="110">0 G</text>
+      <text id="slumpXMax" x="314" y="110" text-anchor="end">500 G</text>
     </svg>
-    <p class="small muted">差枚は簡易モデルで計算：投入3枚/G、BIG 240枚・REG 96枚、ぶどう8枚・チェリー2枚・ピエロ10枚・ベル10枚（ピエロ・ベルは各 約1/1092）、リプレイは再遊技として近似。</p>
+    <p class="small muted slump-note">差枚は簡易モデルで計算：投入3枚/G、BIG 240枚・REG 96枚、ぶどう8枚・チェリー2枚・ピエロ10枚・ベル10枚（ピエロ・ベルは各 約1/1092）、リプレイは再遊技として近似。</p>
   </section>
 
   <!-- machine: reels zone, with the win history in the right column -->
@@ -325,7 +327,7 @@
     <div class="gogo">
       <div class="lamp" id="gogoLamp"><span>GOGO!<span class="ch">CHANCE</span></span></div>
     </div>
-    <div class="statusline num" id="statusLine">台が選ばれた。設定はヒミツ。まずは回してみよう。</div>
+    <div class="statusline num" id="statusLine"></div>
 
     <!-- BIG / REG counters -->
     <div class="counters num">
@@ -583,7 +585,7 @@ function newRound(){
   closeChance();
   $("gogoLamp").classList.remove("on");
   setReels(["7","BAR","ベル"]);
-  setStatus("新しい台。設定はヒミツ（1〜6）。まずは回してみよう。");
+  setStatus("");
   renderHist();
   render();
 }
@@ -1056,7 +1058,7 @@ function renderGraph(){
   }
   lo = Math.floor(lo / 100) * 100; hi = Math.ceil(hi / 100) * 100;
   if(hi - lo < 200){ hi += 100; lo -= 100; }
-  var X0 = 40, X1 = 314, Y0 = 12, Y1 = 158;
+  var X0 = 40, X1 = 314, Y0 = 10, Y1 = 92;
   function sx(g){ return X0 + (X1 - X0) * g / xMax; }
   function sy(d){ return Y0 + (Y1 - Y0) * (hi - d) / (hi - lo); }
   var str = "";
