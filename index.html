@@ -281,7 +281,7 @@
 
   <div class="tophead">
     <h1>ジャグラー設定推測シミュレーター</h1>
-    <p class="sub">マイジャグラーV｜設定は1〜6のどれか。ぶどう・BIG・REGの確率だけを見て当てよう。</p>
+    <p class="sub">マイジャグラーV｜設定は1〜6のどれか。ぶどう・BIG・REGの確率だけを見て当てよう。1台終わったら次の台へ自由に進める。</p>
   </div>
 
   <!-- always-on probabilities -->
@@ -385,7 +385,7 @@
     <div class="verdict" id="resultVerdict"></div>
     <div class="score-big num" id="resultScore"></div>
     <p id="resultDetail" style="margin-top:8px"></p>
-    <button type="button" class="next-btn" id="nextRoundBtn">次の台へ（ラウンド開始）</button>
+    <button type="button" class="next-btn" id="nextRoundBtn">次の台へ</button>
   </section>
   </div><!-- /maincol -->
 
@@ -436,7 +436,7 @@ var TICK_MS = 10; /* 1 tick = 1 G → 100 G/秒（約500G / 5秒） */
 
 /* ===== state ===== */
 var S = null;
-var totalScore = 0;
+var totalScore = 0; /* 台をまたいだ合計得点（自由に次の台へ進む形式） */
 var spinning = false, roundOver = false;
 /* 正解後の続行モード：得点は正解時点で確定済み。以後のチェックポイントでは
    設定当てポップアップを出さず、上限10,000Gまで同じ台を回し続けられる */
@@ -1144,10 +1144,9 @@ $("winMoreBtn").addEventListener("click", onWinMore);
 $("winCloseBtn").addEventListener("click", closeWinPopup);
 $("nextRoundBtn").addEventListener("click", function(){
   blurActive();
-  newRound();
-  scrollToMain(); /* 新しいラウンドはメイン画面上部から開始する */
+  newRound(); /* 1台終わったら次の台へ自由に進む */
+  scrollToMain(); /* 新しい台はメイン画面上部から開始する */
 });
-
 if(window.Audio){ pekaAudio = new Audio(); pekaAudio.src = PEKA_URI; pekaAudio.preload = "auto"; }
 hitPing("visit");
 buildStrips();
