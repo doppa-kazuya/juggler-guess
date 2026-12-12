@@ -383,7 +383,7 @@
         <text x="40" y="176">0 G</text>
         <text id="slumpXMax" x="314" y="176" text-anchor="end">500 G</text>
       </svg>
-      <p class="small muted">差枚は簡易モデルで計算：投入3枚/G、BIG 240枚・REG 96枚、ぶどう8枚・チェリー2枚、リプレイは再遊技として近似。</p>
+      <p class="small muted">差枚は簡易モデルで計算：投入3枚/G、BIG 240枚・REG 96枚、ぶどう8枚・チェリー2枚・ピエロ10枚・ベル10枚（ピエロ・ベルは各 約1/1092）、リプレイは再遊技として近似。</p>
     </section>
   </aside>
   </div><!-- /layout -->
@@ -795,6 +795,8 @@ function doSpin(req){
     if(grapeHit) delta += 8;
     else if(Math.random() < 1/7.3) delta += 3; /* リプレイ＝再遊技で投入分が戻る */
     else if(Math.random() < 1/36) delta += 2;  /* チェリー */
+    else if(Math.random() < 1/1092) delta += 10; /* ピエロ（マイジャグラーV解析値 約1/1092） */
+    else if(Math.random() < 1/1092) delta += 10; /* ベル（同 約1/1092） */
     S.diff += delta;
     if(S.g % 10 === 0) S.pts.push([S.g, S.diff]);
     if(idx % 10 === 0) render();
