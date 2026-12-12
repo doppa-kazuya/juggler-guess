@@ -207,13 +207,16 @@
   .next-btn{margin-top:14px;appearance:none;border:none;background:var(--pink);color:#fff;border-radius:12px;
     font-size:1.1rem;font-weight:900;padding:14px 22px;cursor:pointer;width:100%;min-height:3.6rem}
 
-  /* ===== layout: machine + side (history / slump graph) ===== */
-  .layout{display:grid;grid-template-columns:1fr;gap:14px;align-items:start}
+  /* ===== machine layout: reels zone with the win history on its right ===== */
+  .machine{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+  .machine-main{min-width:0}
+  .hist-panel{display:flex;flex-direction:column;min-height:0}
+  .hist-panel .hist{flex:1;min-height:0}
   @media(min-width:980px){
     .wrap{max-width:1200px}
-    .layout{grid-template-columns:minmax(0,1fr) 332px}
+    .machine{grid-template-columns:minmax(0,1fr) 320px}
+    .hist-panel .hist{max-height:none}
   }
-  .sidecol{display:flex;flex-direction:column;gap:14px;min-width:0}
   .panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:var(--shadow)}
   .diffnow{font-size:.88rem;font-weight:900;margin-left:6px}
   .hist{max-height:344px;overflow-y:auto;border:1px solid var(--line);border-radius:10px}
@@ -227,6 +230,9 @@
   .hrow .hk{font-size:.88rem;color:var(--muted)}
   .hrow.yame .ht{color:var(--muted)}
   .hempty{padding:14px;color:var(--muted);font-size:.9rem;text-align:center}
+  /* ===== slump graph (top, right below the probability bar) ===== */
+  .slump-top{margin-bottom:12px}
+  .slump-top .slump-svg{max-height:300px}
   .slump-svg{width:100%;height:auto;display:block}
   .slump-svg .line{fill:none;stroke:var(--pink);stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
   .slump-svg .zero{stroke:var(--muted);stroke-width:1;stroke-dasharray:4 3;opacity:.75}
@@ -263,8 +269,7 @@
     .guess-grid{gap:8px}
     .guess-btn{min-height:3.4rem;font-size:1.05rem}
     .result{padding:14px}
-    .layout{gap:10px}
-    .sidecol{gap:10px}
+    .machine{gap:10px}
     .panel{padding:12px 13px;border-radius:14px}
     .hist{max-height:264px}
     .hrow{grid-template-columns:76px 48px 1fr;padding:5px 8px}
@@ -292,10 +297,24 @@
     <div class="cell totalp"><div class="lab">合算確率</div><div class="val"><small>1/</small><span id="topTotal">—</span></div></div>
   </div>
 
-  <div class="layout">
-  <div class="maincol">
-  <!-- machine -->
+  <!-- slump graph (top: visible without scrolling, right under the probability bar) -->
+  <section class="panel slump-top" aria-label="スランプグラフ">
+    <h2>スランプグラフ<span class="diffnow num" id="diffNow">現在 0 枚</span></h2>
+    <svg class="slump-svg" id="slumpSvg" viewBox="0 0 320 186" role="img" aria-label="差枚推移グラフ">
+      <line id="slumpZero" x1="40" y1="85" x2="314" y2="85" class="zero"/>
+      <polyline id="slumpLine" points="" class="line"/>
+      <text id="slumpHi" x="35" y="16" text-anchor="end">+0</text>
+      <text id="slumpZeroLab" x="35" y="88" text-anchor="end">0</text>
+      <text id="slumpLo" x="35" y="161" text-anchor="end">0</text>
+      <text x="40" y="176">0 G</text>
+      <text id="slumpXMax" x="314" y="176" text-anchor="end">500 G</text>
+    </svg>
+    <p class="small muted">差枚は簡易モデルで計算：投入3枚/G、BIG 240枚・REG 96枚、ぶどう8枚・チェリー2枚・ピエロ10枚・ベル10枚（ピエロ・ベルは各 約1/1092）、リプレイは再遊技として近似。</p>
+  </section>
+
+  <!-- machine: reels zone, with the win history in the right column -->
   <section class="machine" aria-label="スロットマシン">
+    <div class="machine-main">
     <div class="machine-top">
       <div class="reels" aria-hidden="true">
         <div class="reel"><div class="strip" id="strip0"></div></div>
@@ -377,6 +396,12 @@
       <div class="confetti-layer" id="confettiLayer" aria-hidden="true"></div>
     </div>
     <div class="wrong-note" id="wrongNote">不正解。このチャンスは消費したけど、正解はまだヒミツ。次のチェックポイントまで回して、もっと確率を収束させよう。</div>
+    </div><!-- /machine-main -->
+
+    <section class="panel hist-panel" aria-label="当選履歴">
+      <h2>当選履歴</h2>
+      <div class="hist num" id="histList"></div>
+    </section>
   </section>
 
   <!-- result -->
@@ -387,28 +412,6 @@
     <p id="resultDetail" style="margin-top:8px"></p>
     <button type="button" class="next-btn" id="nextRoundBtn">次の台へ</button>
   </section>
-  </div><!-- /maincol -->
-
-  <aside class="sidecol">
-    <section class="panel" aria-label="当選履歴">
-      <h2>当選履歴</h2>
-      <div class="hist num" id="histList"></div>
-    </section>
-    <section class="panel" aria-label="スランプグラフ">
-      <h2>スランプグラフ<span class="diffnow num" id="diffNow">現在 0 枚</span></h2>
-      <svg class="slump-svg" id="slumpSvg" viewBox="0 0 320 186" role="img" aria-label="差枚推移グラフ">
-        <line id="slumpZero" x1="40" y1="85" x2="314" y2="85" class="zero"/>
-        <polyline id="slumpLine" points="" class="line"/>
-        <text id="slumpHi" x="35" y="16" text-anchor="end">+0</text>
-        <text id="slumpZeroLab" x="35" y="88" text-anchor="end">0</text>
-        <text id="slumpLo" x="35" y="161" text-anchor="end">0</text>
-        <text x="40" y="176">0 G</text>
-        <text id="slumpXMax" x="314" y="176" text-anchor="end">500 G</text>
-      </svg>
-      <p class="small muted">差枚は簡易モデルで計算：投入3枚/G、BIG 240枚・REG 96枚、ぶどう8枚・チェリー2枚・ピエロ10枚・ベル10枚（ピエロ・ベルは各 約1/1092）、リプレイは再遊技として近似。</p>
-    </section>
-  </aside>
-  </div><!-- /layout -->
 
 </div>
 
