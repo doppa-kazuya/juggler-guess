@@ -127,7 +127,7 @@
   .spin-btn.selected small{color:#ffc9c9}
   .spin-btn:disabled{opacity:.38;cursor:not-allowed;transform:none}
   .spin-btn.selected:disabled{opacity:1}
-  .spin-btn:focus-visible,.guess-btn:focus-visible,.pass-btn:focus-visible,.next-btn:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+  .spin-btn:focus-visible,.guess-btn:focus-visible,.pass-btn:focus-visible,.next-btn:focus-visible,.win-close-btn:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
   .kbd-hint{font-size:.85rem;color:var(--muted);margin-top:8px;text-align:center}
 
   /* ===== chance panel ===== */
@@ -150,6 +150,16 @@
     border-radius:12px;font-size:1rem;font-weight:800;padding:12px;cursor:pointer;min-height:3.2rem}
   .wrong-note{display:none;margin-top:12px;border:1px solid var(--red);color:var(--red);border-radius:12px;padding:10px 14px;font-weight:800;background:var(--surface)}
   .wrong-note.show{display:block}
+
+  /* ===== win popup (正解モーダル) ===== */
+  .win-card{border-color:var(--pink);background:var(--surface);text-align:center}
+  .win-head{font-size:clamp(1.9rem,7vw,2.6rem);font-weight:900;color:var(--pink);line-height:1.2}
+  .win-tier{font-weight:900;color:var(--gold);font-size:1.05rem;margin-top:2px}
+  .win-setting{font-size:1.15rem;font-weight:800;margin-top:10px}
+  .win-pts{font-size:1.55rem;font-weight:900;color:var(--pink);margin-top:6px}
+  .win-total{margin-top:2px}
+  .win-close-btn{margin-top:16px;appearance:none;border:none;background:var(--pink);color:#fff;border-radius:12px;
+    font-size:1.1rem;font-weight:900;padding:14px 22px;cursor:pointer;width:100%;min-height:3.4rem}
 
   /* ===== result ===== */
   .result{display:none;margin-top:14px;border-radius:16px;padding:18px;border:2px solid var(--line);background:var(--surface);box-shadow:var(--shadow)}
@@ -308,6 +318,17 @@
           <button type="button" class="guess-btn" data-guess="6">設定 6</button>
         </div>
         <button type="button" class="pass-btn" id="passBtn">パスして回し続ける（まだ自信がない）</button>
+      </div>
+    </div>
+    <!-- win popup (正解モーダル) -->
+    <div class="chance" id="winPanel" role="dialog" aria-modal="true" aria-label="正解の結果">
+      <div class="chance-card win-card">
+        <div class="win-head">正解！</div>
+        <div class="win-tier" id="winTier"></div>
+        <p class="win-setting" id="winSetting"></p>
+        <div class="win-pts num" id="winPts"></div>
+        <p class="win-total small muted num" id="winTotal"></p>
+        <button type="button" class="win-close-btn" id="winCloseBtn">つづける</button>
       </div>
     </div>
     <div class="wrong-note" id="wrongNote">不正解。このチャンスは消費したけど、正解はまだヒミツ。次のチェックポイントまで回して、もっと確率を収束させよう。</div>
@@ -504,6 +525,7 @@ function newRound(){
   $("resultPanel").className = "result";
   document.querySelectorAll(".spin-btn").forEach(function(x){ x.classList.remove("selected"); });
   $("wrongNote").classList.remove("show");
+  $("winPanel").classList.remove("show");
   closeChance();
   $("gogoLamp").classList.remove("on");
   setReels(["7","BAR","ベル"]);
@@ -843,8 +865,27 @@ function finishWin(cp, toResult){
     : "正解は <b>設定 " + S.setting + "</b> だった。この時点の実測は BIG 1/" + probStr(S.g,S.big) + "・REG 1/" + probStr(S.g,S.reg) + "。";
   setSpinEnabled(false);
   render();
-  if(toResult){ panel.scrollIntoView({block:"nearest"}); } /* 最終CPでの正解フィニッシュは結果パネル表示を優先 */
-  else { scrollToMain(); } /* 通常の正解もメイン画面上部へ即時復帰 */
+  /* 正解ポップアップを表示する。「つづける」で閉じたら通常の流れに戻る：
+     最終CPでの終了なら結果パネル表示へ、それ以外はメイン画面上部へ即時復帰 */
+  pendingWinResult = toResult;
+  var tier = TIER_BY_CP[cp] || "";
+  $("winTier").textContent = tier;
+  $("winTier").style.display = tier ? "" : "none";
+  $("winSetting").innerHTML = "正解は <b>設定 " + S.setting + "</b> だった！";
+  $("winPts").textContent = "+" + fmt(pts) + " 点 獲得！";
+  $("winTotal").textContent = "合計 " + fmt(totalScore) + " 点";
+  scrollToMain(); /* 背景はメイン画面（ページ上部）にしておく */
+  $("winPanel").classList.add("show");
+  lockScroll();
+}
+/* 正解ポップアップを閉じて、通常の結果表示フローへ進む */
+var pendingWinResult = false;
+function closeWinPopup(){
+  blurActive();
+  $("winPanel").classList.remove("show");
+  unlockScroll();
+  if(pendingWinResult){ $("resultPanel").scrollIntoView({block:"nearest"}); } /* 最終CPでの正解フィニッシュは結果パネル表示を優先 */
+  else { scrollToMain(); } /* 通常の正解はメイン画面上部へ即時復帰 */
 }
 function finishOut(){
   roundOver = true;
@@ -964,6 +1005,7 @@ document.querySelectorAll(".guess-btn").forEach(function(b){
   b.addEventListener("click", function(){ onGuess(parseInt(b.getAttribute("data-guess"),10)); });
 });
 $("passBtn").addEventListener("click", onPass);
+$("winCloseBtn").addEventListener("click", closeWinPopup);
 $("nextRoundBtn").addEventListener("click", function(){
   blurActive();
   newRound();
