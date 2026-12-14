@@ -112,8 +112,9 @@
 
   /* ===== spin buttons ===== */
   .spin-area{margin-top:14px}
-  .spin-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-  .stop-btn{margin-top:10px;width:100%;appearance:none;border:2px solid var(--pink);background:var(--surface);color:var(--pink);border-radius:12px;
+  .spin-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;align-items:start}
+  .spin-col{display:grid;gap:10px;align-content:start}
+  .stop-btn{width:100%;appearance:none;border:2px solid var(--pink);background:var(--surface);color:var(--pink);border-radius:12px;
     font-size:1.05rem;font-weight:900;padding:12px;cursor:pointer;min-height:3.2rem}
   .stop-btn:disabled{opacity:.38;cursor:not-allowed}
   .stop-btn:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
@@ -361,9 +362,11 @@
     <div class="spin-area">
       <div class="spin-grid" id="spinGrid">
         <button type="button" class="spin-btn num" data-spin="1000">+1,000 G<small>一気に回す</small></button>
-        <button type="button" class="spin-btn num" data-spin="10000">+10,000 G<small>上限まで全回転</small></button>
+        <div class="spin-col">
+          <button type="button" class="spin-btn num" data-spin="10000">+10,000 G<small>上限まで全回転</small></button>
+          <button type="button" class="stop-btn" id="stopBtn" style="display:none">この台は終了（結果を見る）</button>
+        </div>
       </div>
-      <button type="button" class="stop-btn" id="stopBtn" style="display:none">この台は終了（結果を見る）</button>
       <p class="kbd-hint">チェックポイント（500G／1,000G／2,000G／以後1,000Gごと）に届くと回転が止まり、「当てるチャンス」が来る。ボタンを押してもチェックポイントは飛び越えない。+10,000 Gは5倍速で回る。</p>
     </div>
 
