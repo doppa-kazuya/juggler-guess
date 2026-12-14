@@ -179,6 +179,14 @@
   .win-close-btn{appearance:none;border:2px solid var(--pink);background:var(--surface);color:var(--pink);border-radius:12px;
     font-size:1.05rem;font-weight:900;padding:12px 22px;cursor:pointer;width:100%;min-height:3.2rem}
   .win-close-btn.primary{border:none;background:var(--pink);color:#fff;font-size:1.1rem;min-height:3.4rem}
+
+  /* ===== lose popup (不正解モーダル) ===== */
+  .lose-card{border-color:var(--red);background:var(--surface);text-align:center}
+  .lose-head{font-size:clamp(1.9rem,7vw,2.6rem);font-weight:900;color:var(--red);line-height:1.2}
+  .lose-setting{font-size:1.15rem;font-weight:800;margin-top:10px}
+  .lose-note{margin-top:10px}
+  .lose-btn{appearance:none;border:none;background:var(--red);color:#fff;border-radius:12px;
+    font-size:1.1rem;font-weight:900;padding:14px 22px;cursor:pointer;width:100%;min-height:3.4rem;margin-top:16px}
   /* X投稿ボタン（結果ポップアップ内）：既存ボタンと同じ見た目のリンク */
   .win-btns a.win-x-btn{display:flex;align-items:center;justify-content:center;text-decoration:none}
   .result-x-btn{margin-top:10px;display:flex;align-items:center;justify-content:center;width:100%;min-height:3.2rem;
@@ -396,6 +404,15 @@
       </div>
       <div class="confetti-layer" id="confettiLayer" aria-hidden="true"></div>
     </div>
+    <!-- lose popup (不正解モーダル) -->
+    <div class="chance" id="losePanel" role="dialog" aria-modal="true" aria-label="不正解の結果">
+      <div class="chance-card lose-card">
+        <div class="lose-head">不正解！</div>
+        <p class="lose-setting" id="loseSetting"></p>
+        <p class="lose-note small muted">正解はまだヒミツ。外した設定はこの台ではもう選べない。次のチェックポイントまで回して、もっと確率を収束させよう。</p>
+        <button type="button" class="lose-btn" id="loseOkBtn">回し続ける</button>
+      </div>
+    </div>
     <div class="wrong-note" id="wrongNote">不正解。このチャンスは消費したけど、正解はまだヒミツ。次のチェックポイントまで回して、もっと確率を収束させよう。</div>
     </div><!-- /machine-main -->
 
@@ -603,6 +620,7 @@ function newRound(){
   $("wrongNote").classList.remove("show");
   document.querySelectorAll(".guess-btn").forEach(function(b){ b.disabled = false; }); /* 新しい台では外れ記録をリセット */
   $("winPanel").classList.remove("show");
+  $("losePanel").classList.remove("show");
   closeChance();
   $("gogoLamp").classList.remove("on");
   setReels(["7","BAR","ベル"]);
@@ -919,12 +937,9 @@ function onGuess(g){
   if(g === S.setting){ statCorrect++; showWinPopup(cp); return; }
   S.wrong[g] = true; /* 外した設定を記録し、この台の間は二度と選べなくする */
   if(cp >= MAXG){ finishOut(); return; }
-  scrollToMain(); /* 閉じたらメイン画面へ即座に戻る */
   consumeCheckpoint();
-  $("wrongNote").classList.add("show");
-  setStatus("不正解… でも正解はまだヒミツ。このまま次のチャンスへ。");
   render();
-  setSpinEnabled(true);
+  showLosePopup(g); /* 不正解モーダルをはっきり出す（閉じるまで次へ進まない） */
 }
 function onPass(){
   blurActive();
@@ -965,6 +980,25 @@ function showWinPopup(cp){
   $("winPanel").classList.add("show");
   lockScroll();
   launchConfetti(); /* お祝いの紙吹雪（数秒で消える・操作は妨げない） */
+}
+/* 不正解ポップアップを表示する。正解は明かさず、外した設定だけを伝える。
+   閉じるまでは回転を再開しない（正解ポップアップと対の扱い） */
+function showLosePopup(g){
+  blurActive();
+  $("loseSetting").innerHTML = "設定 <b>" + g + "</b> ではなかった…";
+  scrollToMain(); /* 背景はメイン画面（ページ上部）にしておく */
+  $("losePanel").classList.add("show");
+  lockScroll();
+}
+/* 「回し続ける」：不正解ポップアップを閉じて、次のチェックポイントへ向けて回転を再開する */
+function onLoseClose(){
+  blurActive();
+  $("losePanel").classList.remove("show");
+  unlockScroll();
+  scrollToMain();
+  setStatus("不正解… でも正解はまだヒミツ。このまま次のチャンスへ。");
+  render();
+  setSpinEnabled(true);
 }
 /* 紙吹雪：紙片をランダムに生成して画面全体に舞わせ、約4秒後に片付ける */
 function launchConfetti(){
@@ -1177,6 +1211,7 @@ $("restoreBtn").addEventListener("click", function(){
 });
 $("winMoreBtn").addEventListener("click", onWinMore);
 $("winCloseBtn").addEventListener("click", closeWinPopup);
+$("loseOkBtn").addEventListener("click", onLoseClose);
 $("nextRoundBtn").addEventListener("click", function(){
   blurActive();
   newRound(); /* 1台終わったら次の台へ自由に進む */
