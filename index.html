@@ -364,10 +364,12 @@
     <!-- spin buttons -->
     <div class="spin-area">
       <div class="spin-grid" id="spinGrid">
-        <button type="button" class="spin-btn num" data-spin="1000">+1,000 G<small>一気に回す</small></button>
+        <div class="spin-col">
+          <button type="button" class="spin-btn num" data-spin="1000">+1,000 G<small>一気に回す</small></button>
+          <button type="button" class="stop-btn" id="stopBtn" style="display:none">この台は終了（結果を見る）</button>
+        </div>
         <div class="spin-col">
           <button type="button" class="spin-btn num" data-spin="10000">+10,000 G<small>上限まで全回転・5倍速</small></button>
-          <button type="button" class="stop-btn" id="stopBtn" style="display:none">この台は終了（結果を見る）</button>
           <button type="button" class="cancel-btn" id="cancelBtn" style="display:none">止める</button>
         </div>
       </div>
@@ -924,7 +926,7 @@ function setSpinEnabled(on){
     b.disabled = !on || roundOver || v <= 0 || (toCp <= 0);
     var small = b.querySelector("small");
     if(small){
-      if(!continueMode && toCp > 0 && v > toCp) small.textContent = "次のチャンスまで +" + fmt(toCp) + " G で停止";
+      if(!continueMode && toCp > 0 && v > toCp) small.textContent = "次のチャンスまで +" + fmt(toCp) + " G で停止" + (v >= 10000 ? "（5倍速）" : "");
       else small.textContent = b.getAttribute("data-note") || "";
     }
   });
@@ -1221,7 +1223,7 @@ function render(){
 
 /* ===== events ===== */
 document.querySelectorAll(".spin-btn").forEach(function(b){
-  var notes = {"100":"序盤の様子見に","1000":"一気に回す","10000":"上限まで全回転（5倍速）"};
+  var notes = {"100":"序盤の様子見に","1000":"一気に回す","10000":"上限まで全回転・5倍速"};
   b.setAttribute("data-note", notes[b.getAttribute("data-spin")] || "");
   b.addEventListener("click", function(){
     ensureAudio();
