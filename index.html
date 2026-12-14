@@ -118,6 +118,9 @@
     font-size:1.05rem;font-weight:900;padding:12px;cursor:pointer;min-height:3.2rem}
   .stop-btn:disabled{opacity:.38;cursor:not-allowed}
   .stop-btn:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+  .cancel-btn{width:100%;appearance:none;border:none;background:var(--pink);color:#fff;border-radius:12px;
+    font-size:1.05rem;font-weight:900;padding:12px;cursor:pointer;min-height:3.2rem}
+  .cancel-btn:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
   .spin-btn{appearance:none;border:2px solid var(--pink);background:var(--pink-bg);color:var(--pink);border-radius:14px;
     padding:12px 6px;font-size:1.25rem;font-weight:900;cursor:pointer;box-shadow:var(--shadow);min-height:4rem;
     transition:background .18s ease,color .18s ease,border-color .18s ease,transform .08s ease,opacity .18s ease}
@@ -365,6 +368,7 @@
         <div class="spin-col">
           <button type="button" class="spin-btn num" data-spin="10000">+10,000 G<small>上限まで全回転</small></button>
           <button type="button" class="stop-btn" id="stopBtn" style="display:none">この台は終了（結果を見る）</button>
+          <button type="button" class="cancel-btn" id="cancelBtn" style="display:none">止める</button>
         </div>
       </div>
       <p class="kbd-hint">チェックポイント（500G／1,000G／2,000G／以後1,000Gごと）に届くと回転が止まり、「当てるチャンス」が来る。ボタンを押してもチェックポイントは飛び越えない。+10,000 Gは5倍速で回る。</p>
@@ -493,6 +497,7 @@ var spinning = false, roundOver = false;
 var continueMode = false;
 var winCp = null; /* 正解したチェックポイント（結果表示の文言・得点の参照用） */
 var spinTimer = null, pauseTimer = null;
+var spinCancelReq = false; /* 回転中に「止める」が押されたら true（step／一時停止明けで拾って終了処理へ） */
 
 /* ===== アクセス解析（無料カウンタ hits.sh／画面には何も表示しない） ===== */
 var HIT_BASE = "https://hits.sh/muse.ai/s/ziyagurashe-ding-tui-ce-simiyureta-xsxh6xnxwnxrvzxba/";
@@ -791,6 +796,8 @@ function doSpin(req){
   if(n <= 0) return;
   if(!playCountedThisRound){ playCountedThisRound = true; hitPing("play"); }
   spinning = true;
+  spinCancelReq = false;
+  $("cancelBtn").style.display = ""; /* 回転中だけ「止める」を出す */
   $("wrongNote").classList.remove("show");
   closeChance();
   $("gogoLamp").classList.remove("on");
@@ -821,9 +828,10 @@ function doSpin(req){
 
   function finishBatch(){
     spinning = false;
+    $("cancelBtn").style.display = "none";
     S.pts.push([S.g, S.diff]);
-    if(!events[n-1]) stopReels(randomMiss(), function(){ playClick(); });
-    var msg = "+" + fmt(n) + " G 回した ｜ BIG " + bBig + " 回 ・ REG " + bReg + " 回";
+    if(!events[idx-1]) stopReels(randomMiss(), function(){ playClick(); });
+    var msg = "+" + fmt(idx) + " G 回した ｜ BIG " + bBig + " 回 ・ REG " + bReg + " 回";
     setStatus(msg);
     render();
     var cpNow = nextCheckpoint();
@@ -870,6 +878,7 @@ function doSpin(req){
       pauseTimer = setTimeout(function(){
         pauseTimer = null;
         $("gogoLamp").classList.remove("on");
+        if(spinCancelReq){ finishBatch(); return; } /* 一時停止中に「止める」が押されていたらここで終える */
         if(idx >= n){ finishBatch(); return; }
         startSpinVisual();
         setStatus("回転中…");
@@ -894,6 +903,12 @@ function doSpin(req){
     return false;
   }
   function step(){
+    if(spinCancelReq){ /* 「止める」：回した分までで終了処理へ（チェックポイント判定も通常通り行う） */
+      clearInterval(spinTimer); spinTimer = null;
+      render();
+      finishBatch();
+      return;
+    }
     for(var q=0;q<perTick;q++){ if(stepOne()) return; }
   }
   spinTimer = setInterval(step, TICK_MS);
@@ -1088,6 +1103,13 @@ function onStopContinue(){
   finalizeWinResult();
   $("resultPanel").scrollIntoView({block:"nearest"});
 }
+/* 「止める」（回転中のみ表示）：今のバッチをその場で打ち切る。実際の停止は step／一時停止明けがフラグを拾う */
+function onSpinCancel(){
+  if(!spinning) return;
+  blurActive();
+  spinCancelReq = true;
+  setStatus("止める…");
+}
 function finishOut(){
   roundOver = true;
   blurActive();
@@ -1231,6 +1253,7 @@ $("winMoreBtn").addEventListener("click", onWinMore);
 $("winCloseBtn").addEventListener("click", closeWinPopup);
 $("loseOkBtn").addEventListener("click", onLoseClose);
 $("stopBtn").addEventListener("click", onStopContinue);
+$("cancelBtn").addEventListener("click", onSpinCancel);
 $("nextRoundBtn").addEventListener("click", function(){
   blurActive();
   newRound(); /* 1台終わったら次の台へ自由に進む */
