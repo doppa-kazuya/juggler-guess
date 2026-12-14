@@ -113,6 +113,10 @@
   /* ===== spin buttons ===== */
   .spin-area{margin-top:14px}
   .spin-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  .stop-btn{margin-top:10px;width:100%;appearance:none;border:2px solid var(--pink);background:var(--surface);color:var(--pink);border-radius:12px;
+    font-size:1.05rem;font-weight:900;padding:12px;cursor:pointer;min-height:3.2rem}
+  .stop-btn:disabled{opacity:.38;cursor:not-allowed}
+  .stop-btn:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
   .spin-btn{appearance:none;border:2px solid var(--pink);background:var(--pink-bg);color:var(--pink);border-radius:14px;
     padding:12px 6px;font-size:1.25rem;font-weight:900;cursor:pointer;box-shadow:var(--shadow);min-height:4rem;
     transition:background .18s ease,color .18s ease,border-color .18s ease,transform .08s ease,opacity .18s ease}
@@ -359,6 +363,7 @@
         <button type="button" class="spin-btn num" data-spin="1000">+1,000 G<small>一気に回す</small></button>
         <button type="button" class="spin-btn num" data-spin="10000">+10,000 G<small>上限まで全回転</small></button>
       </div>
+      <button type="button" class="stop-btn" id="stopBtn" style="display:none">この台は終了（結果を見る）</button>
       <p class="kbd-hint">チェックポイント（500G／1,000G／2,000G／以後1,000Gごと）に届くと回転が止まり、「当てるチャンス」が来る。ボタンを押してもチェックポイントは飛び越えない。+10,000 Gは5倍速で回る。</p>
     </div>
 
@@ -1073,6 +1078,13 @@ function finalizeWinResult(){
   setSpinEnabled(false);
   render();
 }
+/* 「この台は終了」（続行中のみ表示）：10,000Gまで回し切らなくても、その場で結果表示へ進む */
+function onStopContinue(){
+  if(spinning || roundOver || !continueMode) return;
+  blurActive();
+  finalizeWinResult();
+  $("resultPanel").scrollIntoView({block:"nearest"});
+}
 function finishOut(){
   roundOver = true;
   blurActive();
@@ -1175,6 +1187,9 @@ function render(){
   } else {
     $("nextChanceLabel").innerHTML = "アウトまで あと <b>" + fmt(MAXG - S.g) + "</b> G";
   }
+  /* 続行中（「もう少し回す」を押したあと）だけ、途中で台を終了できるボタンを出す */
+  $("stopBtn").style.display = (continueMode && !roundOver) ? "" : "none";
+  $("stopBtn").disabled = spinning;
   renderGraph();
   if(!spinning) setSpinEnabled(!roundOver);
 }
@@ -1212,6 +1227,7 @@ $("restoreBtn").addEventListener("click", function(){
 $("winMoreBtn").addEventListener("click", onWinMore);
 $("winCloseBtn").addEventListener("click", closeWinPopup);
 $("loseOkBtn").addEventListener("click", onLoseClose);
+$("stopBtn").addEventListener("click", onStopContinue);
 $("nextRoundBtn").addEventListener("click", function(){
   blurActive();
   newRound(); /* 1台終わったら次の台へ自由に進む */
