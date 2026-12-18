@@ -6,16 +6,21 @@
 <meta name="color-scheme" content="light dark" />
 <meta name="description" content="ぶどう・BIG・REGの確率を見て、隠れた設定1〜6を当てるゲーム。500Gで当てれば神読み5,000点！" />
 <meta property="og:type" content="website" />
-<meta property="og:title" content="マイジャグラーV 設定推測シミュレーター" />
+<meta property="og:title" content="設定見抜きトレーナー" />
 <meta property="og:description" content="ぶどう・BIG・REGの確率を見て、隠れた設定1〜6を当てるゲーム。500Gで当てれば神読み5,000点！" />
-<meta property="og:image" content="https://doppa-kazuya.github.io/juggler-guess/ogp.jpg?v=3" />
+<meta property="og:image" content="https://doppa-kazuya.github.io/juggler-guess/" />
+<meta property="og:image:type" content="image/jpeg" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="設定見抜きトレーナー：この台、設定何番？ ぶどう・BIG・REGの確率だけで当てるゲーム" />
 <meta property="og:url" content="https://doppa-kazuya.github.io/juggler-guess/" />
 <meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:title" content="マイジャグラーV 設定推測シミュレーター" />
+<meta name="twitter:title" content="設定見抜きトレーナー" />
 <meta name="twitter:description" content="ぶどう・BIG・REGの確率を見て、隠れた設定1〜6を当てるゲーム。500Gで当てれば神読み5,000点！" />
-<meta name="twitter:image" content="https://doppa-kazuya.github.io/juggler-guess/ogp.jpg?v=3" />
+<meta name="twitter:image" content="https://doppa-kazuya.github.io/juggler-guess/" />
+<meta name="twitter:image:alt" content="設定見抜きトレーナー：この台、設定何番？ ぶどう・BIG・REGの確率だけで当てるゲーム" />
 <link rel="icon" href="data:," />
-<title>ジャグラー設定推測シミュレーター｜マイジャグラーV</title>
+<title>設定見抜きトレーナー</title>
 <style>
   button, [role="button"], select, summary { min-height: 2.75rem; }
   button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
@@ -112,15 +117,7 @@
 
   /* ===== spin buttons ===== */
   .spin-area{margin-top:14px}
-  .spin-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;align-items:start}
-  .spin-col{display:grid;gap:10px;align-content:start}
-  .stop-btn{width:100%;appearance:none;border:2px solid var(--pink);background:var(--surface);color:var(--pink);border-radius:12px;
-    font-size:1.05rem;font-weight:900;padding:12px;cursor:pointer;min-height:3.2rem}
-  .stop-btn:disabled{opacity:.38;cursor:not-allowed}
-  .stop-btn:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
-  .cancel-btn{width:100%;appearance:none;border:none;background:var(--pink);color:#fff;border-radius:12px;
-    font-size:1.05rem;font-weight:900;padding:12px;cursor:pointer;min-height:3.2rem}
-  .cancel-btn:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+  .spin-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
   .spin-btn{appearance:none;border:2px solid var(--pink);background:var(--pink-bg);color:var(--pink);border-radius:14px;
     padding:12px 6px;font-size:1.25rem;font-weight:900;cursor:pointer;box-shadow:var(--shadow);min-height:4rem;
     transition:background .18s ease,color .18s ease,border-color .18s ease,transform .08s ease,opacity .18s ease}
@@ -130,8 +127,20 @@
   .spin-btn.selected small{color:#ffc9c9}
   .spin-btn:disabled{opacity:.38;cursor:not-allowed;transform:none}
   .spin-btn.selected:disabled{opacity:1}
-  .spin-btn:focus-visible,.guess-btn:focus-visible,.pass-btn:focus-visible,.next-btn:focus-visible,.win-close-btn:focus-visible,.win-more-btn:focus-visible,.minimize-btn:focus-visible,.restore-btn:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+  .spin-btn:focus-visible,.guess-btn:focus-visible,.pass-btn:focus-visible,.next-btn:focus-visible,.win-close-btn:focus-visible,.win-more-btn:focus-visible,.lose-close-btn:focus-visible,.minimize-btn:focus-visible,.restore-btn:focus-visible,.end-round-btn:focus-visible,.stop-btn:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
   .kbd-hint{font-size:.85rem;color:var(--muted);margin-top:8px;text-align:center}
+  /* ===== 続行モード専用：この台は終了（+1,000Gボタンの真下・左列に配置） ===== */
+  .end-round-btn{display:none;grid-column:1;grid-row:2;width:100%;appearance:none;border:2px solid var(--pink);background:var(--surface);color:var(--pink);
+    border-radius:14px;padding:12px 6px;font-size:1.1rem;font-weight:900;cursor:pointer;box-shadow:var(--shadow);min-height:3.4rem}
+  .end-round-btn small{display:block;font-size:.72rem;font-weight:700;color:var(--muted);margin-top:2px}
+  .end-round-btn.show{display:block}
+  .end-round-btn:disabled{opacity:.38;cursor:not-allowed}
+  /* ===== 回転中専用：止める（+10,000Gボタンの真下・右列） ===== */
+  .stop-btn{display:none;grid-column:2;grid-row:2;width:100%;appearance:none;border:2px solid var(--red);background:var(--red);color:#fff;
+    border-radius:14px;padding:12px 6px;font-size:1.1rem;font-weight:900;cursor:pointer;box-shadow:var(--shadow);min-height:3.4rem}
+  .stop-btn small{display:block;font-size:.72rem;font-weight:700;color:#ffc9c9;margin-top:2px}
+  .stop-btn.show{display:block}
+  .stop-btn:disabled{opacity:.38;cursor:not-allowed}
 
   /* ===== chance panel ===== */
   .chance{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;
@@ -156,8 +165,13 @@
   .guess-btn:disabled:hover{border-color:var(--line)}
   .pass-btn{margin-top:10px;width:100%;appearance:none;border:1px dashed var(--muted);background:transparent;color:var(--ink);
     border-radius:12px;font-size:1rem;font-weight:800;padding:12px;cursor:pointer;min-height:3.2rem}
-  .wrong-note{display:none;margin-top:12px;border:1px solid var(--red);color:var(--red);border-radius:12px;padding:10px 14px;font-weight:800;background:var(--surface)}
-  .wrong-note.show{display:block}
+  /* ===== lose popup (不正解モーダル：正解モーダルと対になる表示) ===== */
+  .lose-card{border-color:var(--red);background:var(--surface);text-align:center;animation:popIn .38s cubic-bezier(.34,1.4,.64,1),loseShake .4s ease-in-out .38s}
+  @keyframes loseShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}45%{transform:translateX(6px)}70%{transform:translateX(-4px)}85%{transform:translateX(2px)}}
+  .lose-head{font-size:clamp(1.9rem,7vw,2.6rem);font-weight:900;color:var(--red);line-height:1.2}
+  .lose-setting{font-size:1.15rem;font-weight:800;margin-top:10px}
+  .lose-close-btn{appearance:none;border:none;background:var(--red);color:#fff;border-radius:12px;
+    font-size:1.1rem;font-weight:900;padding:14px 22px;cursor:pointer;width:100%;min-height:3.4rem}
 
   /* ===== chance minimize（縮小バー：確率バーを見ながら考えられる） ===== */
   .chance-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
@@ -187,14 +201,6 @@
   .win-close-btn{appearance:none;border:2px solid var(--pink);background:var(--surface);color:var(--pink);border-radius:12px;
     font-size:1.05rem;font-weight:900;padding:12px 22px;cursor:pointer;width:100%;min-height:3.2rem}
   .win-close-btn.primary{border:none;background:var(--pink);color:#fff;font-size:1.1rem;min-height:3.4rem}
-
-  /* ===== lose popup (不正解モーダル) ===== */
-  .lose-card{border-color:var(--red);background:var(--surface);text-align:center}
-  .lose-head{font-size:clamp(1.9rem,7vw,2.6rem);font-weight:900;color:var(--red);line-height:1.2}
-  .lose-setting{font-size:1.15rem;font-weight:800;margin-top:10px}
-  .lose-note{margin-top:10px}
-  .lose-btn{appearance:none;border:none;background:var(--red);color:#fff;border-radius:12px;
-    font-size:1.1rem;font-weight:900;padding:14px 22px;cursor:pointer;width:100%;min-height:3.4rem;margin-top:16px}
   /* X投稿ボタン（結果ポップアップ内）：既存ボタンと同じ見た目のリンク */
   .win-btns a.win-x-btn{display:flex;align-items:center;justify-content:center;text-decoration:none}
   .result-x-btn{margin-top:10px;display:flex;align-items:center;justify-content:center;width:100%;min-height:3.2rem;
@@ -340,7 +346,7 @@
       </div>
     </div>
     <div class="gogo">
-      <div class="lamp" id="gogoLamp"><span>GOGO!<span class="ch">CHANCE</span></span></div>
+      <div class="lamp" id="gogoLamp"><span>当たり！<span class="ch">CHANCE</span></span></div>
     </div>
     <div class="statusline num" id="statusLine"></div>
 
@@ -364,16 +370,12 @@
     <!-- spin buttons -->
     <div class="spin-area">
       <div class="spin-grid" id="spinGrid">
-        <div class="spin-col">
-          <button type="button" class="spin-btn num" data-spin="1000">+1,000 G<small>一気に回す</small></button>
-          <button type="button" class="stop-btn" id="stopBtn" style="display:none">この台は終了（結果を見る）</button>
-        </div>
-        <div class="spin-col">
-          <button type="button" class="spin-btn num" data-spin="10000">+10,000 G<small>上限まで全回転・5倍速</small></button>
-          <button type="button" class="cancel-btn" id="cancelBtn" style="display:none">止める</button>
-        </div>
+        <button type="button" class="spin-btn num" data-spin="1000">+1,000 G<small>一気に回す</small></button>
+        <button type="button" class="spin-btn num" data-spin="10000">+10,000 G<small>上限まで全回転・5倍速</small></button>
+        <button type="button" class="end-round-btn" id="endRoundBtn">この台は終了<small>回し切らなくても、ここで結果を表示する</small></button>
+        <button type="button" class="stop-btn" id="stopBtn">止める<small>いま回した分までで、この回転を打ち切る</small></button>
       </div>
-      <p class="kbd-hint">チェックポイント（500G／1,000G／2,000G／以後1,000Gごと）に届くと回転が止まり、「当てるチャンス」が来る。ボタンを押してもチェックポイントは飛び越えない。+10,000 Gは5倍速で回る。</p>
+      <p class="kbd-hint">チェックポイント（500G／1,000G／2,000G／以後1,000Gごと）に届くと回転が止まり、「当てるチャンス」が来る。ボタンを押してもチェックポイントは飛び越えない。+10,000 Gは5倍速で回る。回転中は「止める」で、その時点まで回した分で打ち切れる。</p>
     </div>
 
     <!-- chance (modal popup) -->
@@ -418,16 +420,17 @@
       </div>
       <div class="confetti-layer" id="confettiLayer" aria-hidden="true"></div>
     </div>
-    <!-- lose popup (不正解モーダル) -->
+    <!-- lose popup (不正解モーダル：正解モーダルと対の表示) -->
     <div class="chance" id="losePanel" role="dialog" aria-modal="true" aria-label="不正解の結果">
       <div class="chance-card lose-card">
-        <div class="lose-head">不正解！</div>
+        <div class="lose-head">不正解</div>
         <p class="lose-setting" id="loseSetting"></p>
-        <p class="lose-note small muted">正解はまだヒミツ。外した設定はこの台ではもう選べない。次のチェックポイントまで回して、もっと確率を収束させよう。</p>
-        <button type="button" class="lose-btn" id="loseOkBtn">回し続ける</button>
+        <p class="win-note small muted">正解はまだヒミツ。外した設定はこの台の間はもう選べない。次のチェックポイントまで回して、もっと確率を収束させよう。</p>
+        <div class="win-btns">
+          <button type="button" class="lose-close-btn" id="loseCloseBtn">回し続ける</button>
+        </div>
       </div>
     </div>
-    <div class="wrong-note" id="wrongNote">不正解。このチャンスは消費したけど、正解はまだヒミツ。次のチェックポイントまで回して、もっと確率を収束させよう。</div>
     </div><!-- /machine-main -->
 
     <section class="panel hist-panel" aria-label="当選履歴">
@@ -455,7 +458,7 @@
 
 <script>
 "use strict";
-/* ===== My Juggler V spec (denominators) ===== */
+/* ===== 設定別スペック（分母） ===== */
 var SPEC = {
   big: [273.1, 270.8, 266.4, 254.0, 240.1, 229.1],
   reg: [409.6, 385.5, 336.1, 290.0, 268.6, 229.1],
@@ -488,10 +491,10 @@ function accStr(){
 }
 function xIntent(text){ return "https://x.com/intent/post?text=" + encodeURIComponent(text); }
 function winShareText(cp, pts){
-  return "ジャグラー設定推測シミュレーターで遊んだ！設定" + S.setting + "を" + fmt(cp) + "Gで当てて" + fmt(pts) + "点、合計" + fmt(totalScore) + "点（正解率" + accStr() + "）だった。感想： \n" + GAME_URL + " @uvuokCCZDLYkgJK";
+  return "設定見抜きトレーナーで遊んだ！設定" + S.setting + "を" + fmt(cp) + "Gで当てて" + fmt(pts) + "点、合計" + fmt(totalScore) + "点（正解率" + accStr() + "）だった。感想： \n" + GAME_URL + " @uvuokCCZDLYkgJK";
 }
 function outShareText(){
-  return "ジャグラー設定推測シミュレーターで遊んだ！10,000G回しても設定を当てられずアウト…合計" + fmt(totalScore) + "点（正解率" + accStr() + "）だった。感想： \n" + GAME_URL + " @uvuokCCZDLYkgJK";
+  return "設定見抜きトレーナーで遊んだ！10,000G回しても設定を当てられずアウト…合計" + fmt(totalScore) + "点（正解率" + accStr() + "）だった。感想： \n" + GAME_URL + " @uvuokCCZDLYkgJK";
 }
 var spinning = false, roundOver = false;
 /* 正解後の続行モード：得点は正解時点で確定済み。以後のチェックポイントでは
@@ -499,14 +502,7 @@ var spinning = false, roundOver = false;
 var continueMode = false;
 var winCp = null; /* 正解したチェックポイント（結果表示の文言・得点の参照用） */
 var spinTimer = null, pauseTimer = null;
-var spinCancelReq = false; /* 回転中に「止める」が押されたら true（step／一時停止明けで拾って終了処理へ） */
-
-/* ===== アクセス解析（無料カウンタ hits.sh／画面には何も表示しない） ===== */
-var HIT_BASE = "https://hits.sh/muse.ai/s/ziyagurashe-ding-tui-ce-simiyureta-xsxh6xnxwnxrvzxba/";
-var playCountedThisRound = false;
-function hitPing(name){
-  try{ var im = new Image(); im.src = HIT_BASE + name + ".svg"; }catch(e){}
-}
+var currentStopFn = null; /* 回転中のバッチを途中で打ち切る関数（doSpinがバッチごとに差し込む） */
 
 function $(id){ return document.getElementById(id); }
 function fmt(n){ return n.toLocaleString("ja-JP"); }
@@ -552,7 +548,7 @@ function scrollToMain(){
   window.scrollTo(0, 0); /* behavior指定なし＝即時復帰 */
 }
 
-/* ===== 音声：当選音は実音源MP3（共有動画から切り出し）、リール音は合成 ===== */
+/* ===== 音声：全て自前合成（当選ファンファーレ／レバー音は波形合成した完全オリジナル音源、リール音・クリック音はWebAudio合成） ===== */
 var audioCtx = null;
 function ensureAudio(){
   if(!audioCtx){
@@ -561,9 +557,9 @@ function ensureAudio(){
   }
   if(audioCtx && audioCtx.state === "suspended") audioCtx.resume();
 }
-/* 当選音：ユーザーが共有した動画「ジャグラーペカり音」から切り出した実音源（約0.82秒）。
-   当選時はこの音だけを鳴らし、合成音は重ねない。 */
-var PEKA_URI = "data:audio/mpeg;base64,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";
+/* 当選ファンファーレ：2026-12-16に波形合成で新規作曲した完全オリジナル音源（約0.92秒）。
+   既存機種の音源・メロディは一切使っていない。当選時はこの音だけを鳴らし、合成音は重ねない。 */
+var PEKA_URI = "data:audio/mpeg;base64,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csPwvuKXaMAIABzAFACUwBMBCMAYAczALQNYwF4IFMDpMsjYIwjwwx8HEMBeAgzEcGjKQjzH0vDJ8EAgHVYnFkV7lh2zCQIWl0meGe9XZiDWqEgEjIcGSYYGWNbGcIQmJ4ABgMpdNNgaQz+amSrt1bKfdAnwPnEfmhuyqFknqqZ0rKd9fQ1pdD9q2vrstfOvmsT3DXGvRWkXVcrWw7nqpvAo92OrfNIbAKUd15NNKZXrVmXRmNP6z5IwwFAUwcA4w/BkyECI2RmI4hQAw+HcwCDQxR41pE8F//twxPEBE6zZEE/2zwGmk6Qp7cHocecJ9OzJKecnbUwl831i/y/ljreMqZ6gwGJjP1DyyhZWrQ90hnrOWrO1f7dqjIAsDUv5KRSVEbhETLZXInX3bA1JLcpFueZlUntQM9yrHNDs6gRKTEFNRTMuMTAwqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqoABZQEpUF+xoIRGjOBzSrDLSQbQFYhhVZgiAqBBoIyRUyk8MwaTK4wyGgMhhTUkIFVYKbQMVK9VRGQQVCh0HL+JrrgYswVhzAV4tkguAnBWknqksh1HAFJRStiDjw5G//7csT/gZYBFQiv9k9B+ZPhjd0p6IhE4/LKOzlvXeY63gZMrAqhkasFBgnIyNZKRkysDBo5H/8v///+1svkayUjI1ag0cjVrIZfmrSoZGoYKLB5/+v1CwrrFG6v/1C9TEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//twxMID1RVWxk1sbcAAADSAAAAEVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVQ==";
 var pekaAudio = null;
 function playPeka(){
   if(!pekaAudio){
@@ -573,6 +569,19 @@ function playPeka(){
   }
   try{ pekaAudio.currentTime = 0; }catch(e){}
   var p = pekaAudio.play();
+  if(p && p.catch) p.catch(function(){});
+}
+/* レバー音：波形合成した完全オリジナル音源（約0.16秒）。回転開始時に鳴らす。 */
+var LEVER_URI = "data:audio/mpeg;base64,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BAQpmaVVVVVS1VS2Zl/4zMqqq//VVVUvZj+qp6qvs3//sqqq7Myl/qqsf1VVWZmZmZlVf6qsfqqqvqX//f6q//VX/jMzN/VUBAQEKfwKCf/wpwUN+/wgoKFKTEFNRTMuMTAwqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqr/+3LEEYPAAAGkAAAAIAAANIAAAASqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqkxBTUUzLjEwMKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqv/7cMRtg8AAAaQAAAAgAAA0gAAABKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqTEFNRTMuMTAwqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqr/+3LEbQPAAAGkAAAAIAAANIAAAASqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqg==";
+var leverAudio = null;
+function playLever(){
+  if(!leverAudio){
+    leverAudio = new Audio();
+    leverAudio.src = LEVER_URI;
+    leverAudio.preload = "auto";
+  }
+  try{ leverAudio.currentTime = 0; }catch(e){}
+  var p = leverAudio.play();
   if(p && p.catch) p.catch(function(){});
 }
 /* ===== リール回転音（合成：ホワイトノイズをバンドパスに通し、回転速度に連動） ===== */
@@ -601,7 +610,14 @@ function updateReelSound(frac){
 }
 function stopReelSound(){
   if(!reelNodes || !audioCtx) return;
-  reelNodes.g.gain.setTargetAtTime(0, audioCtx.currentTime, 0.05);
+  /* 音量を下げるだけでなく、フェード後に音源そのものを止めて解放する。
+     止めずに残すとノイズ生成が回り続け、端末の負荷になって動作が重くなる */
+  var nodes = reelNodes; reelNodes = null;
+  nodes.g.gain.setTargetAtTime(0, audioCtx.currentTime, 0.05);
+  setTimeout(function(){
+    try{ nodes.src.stop(); }catch(e){}
+    try{ nodes.src.disconnect(); nodes.flt.disconnect(); nodes.g.disconnect(); }catch(e){}
+  }, 220);
 }
 /* リール停止の「カチッ」：ごく短い高域ノイズ */
 function playClick(){
@@ -628,14 +644,13 @@ function newRound(){
   S = { setting: 1 + Math.floor(Math.random()*6), g:0, big:0, reg:0, grape:0, cpIndex:0,
         lastBonus:0, hist:[], diff:0, pts:[[0,0]], wrong:{} };
   roundOver = false; spinning = false;
+  currentStopFn = null;
   continueMode = false; winCp = null;
-  playCountedThisRound = false;
   $("resultPanel").className = "result";
   document.querySelectorAll(".spin-btn").forEach(function(x){ x.classList.remove("selected"); });
-  $("wrongNote").classList.remove("show");
+  $("losePanel").classList.remove("show");
   document.querySelectorAll(".guess-btn").forEach(function(b){ b.disabled = false; }); /* 新しい台では外れ記録をリセット */
   $("winPanel").classList.remove("show");
-  $("losePanel").classList.remove("show");
   closeChance();
   $("gogoLamp").classList.remove("on");
   setReels(["7","BAR","ベル"]);
@@ -663,7 +678,10 @@ var rafId = null, rafLast = 0;
 function buildStrips(){
   for(var k=0;k<3;k++){
     var strip = $("strip"+k), html = "";
-    for(var r=0;r<30;r++) for(var i=0;i<SYMBOLS.length;i++)
+    /* 帯は3周分だけ作る（表示位置は PERIOD 周期の余りで決まるため見た目は同じ）。
+       以前の30周分＝約12,390pxの帯はスマホGPUのテクスチャ上限を超え、
+       ちらつき・帯が消える・カクつきの原因になっていた */
+    for(var r=0;r<3;r++) for(var i=0;i<SYMBOLS.length;i++)
       html += '<div class="sym '+SYMBOLS[i].c+'">'+SYMBOLS[i].t+'</div>';
     strip.innerHTML = html;
     reelSt[k] = { el: strip, s: CELL * 7 + PERIOD * 20, v: 0, mode: "idle", tween: null, pending: null, stopAt: 0, onStopped: null };
@@ -674,7 +692,12 @@ function symIndex(t){
   for(var i=0;i<SYMBOLS.length;i++) if(SYMBOLS[i].t === t) return i;
   return 5;
 }
-function applyReel(R){ R.el.style.transform = "translateY(" + (29.5 - R.s) + "px)"; }
+/* 絵柄は PERIOD 周期で繰り返すので、表示は s を PERIOD で割った余りだけで決まる。
+   帯を短く保ったまま、従来と寸分違わない位置に表示する */
+function applyReel(R){
+  var phase = ((R.s % PERIOD) + PERIOD) % PERIOD;
+  R.el.style.transform = "translateY(" + (29.5 - PERIOD - phase) + "px)";
+}
 function wrapReel(R){ if(R.s < PERIOD * 5) R.s += PERIOD * 20; }
 function setReelInstant(k, t){
   var R = reelSt[k];
@@ -760,6 +783,7 @@ function targetS(s, idx){
   return j * CELL;
 }
 function startSpinVisual(){
+  playLever();
   startReelSound();
   for(var k=0;k<3;k++){
     var R = reelSt[k];
@@ -788,7 +812,7 @@ function randomMiss(){
           pool[Math.floor(Math.random()*pool.length)]];
 }
 
-/* ===== spin: 約100G/秒で回し、ボーナス当選時はビタッと止めて一瞬だけペカらせる ===== */
+/* ===== spin: 約100G/秒で回し、ボーナス当選時はビタッと止めて一瞬だけランプを光らせる ===== */
 function doSpin(req){
   if(spinning || roundOver) return;
   var cp = nextCheckpoint();
@@ -796,11 +820,7 @@ function doSpin(req){
   var target = Math.min(S.g + req, cap, MAXG);
   var n = target - S.g;
   if(n <= 0) return;
-  if(!playCountedThisRound){ playCountedThisRound = true; hitPing("play"); }
   spinning = true;
-  spinCancelReq = false;
-  $("cancelBtn").style.display = ""; /* 回転中だけ「止める」を出す */
-  $("wrongNote").classList.remove("show");
   closeChance();
   $("gogoLamp").classList.remove("on");
   setSpinEnabled(false);
@@ -828,12 +848,50 @@ function doSpin(req){
   startSpinVisual();
   setStatus("回転中…");
 
+  /* 「止める」：その時点までに回したゲーム数（idx）でバッチを打ち切り、
+     あとは通常の finishBatch にそのまま渡す（ステータス表示・チェックポイント到達時の
+     チャンス表示・上限到達時の結果表示はすべて通常通り）。
+     ボーナス当選の一時停止中（pauseTimer待ち）でも止められるよう、そのタイマーも止める */
+  function stopBatch(){
+    if(!spinning) return;
+    if(pauseTimer){ clearTimeout(pauseTimer); pauseTimer = null; $("gogoLamp").classList.remove("on"); }
+    if(spinTimer){ clearInterval(spinTimer); spinTimer = null; }
+    if(idx <= 0){
+      spinning = false;
+      currentStopFn = null;
+      stopReels(randomMiss(), function(){ playClick(); });
+      setStatus("回転を止めた");
+      render();
+      setSpinEnabled(true);
+      updateStopBtn();
+      return;
+    }
+    n = idx; /* 実績ぶんだけをこのバッチの回転数として確定させる */
+    finishBatch();
+  }
+  currentStopFn = stopBatch;
+  /* 当選ポーズ明けの再開：最低350ms置いたうえで、全リールが完全に止まり切ってから再開する。
+     リールの減速＋吸着は最長で約590msかかるため、固定時間で再開すると
+     止まり切っていないリールを途中で掴んでカクつくことがあった。
+     待ち直しのタイマーも pauseTimer に入れるので、「止める」ボタンで打ち切れる */
+  function resumeSpin(){
+    pauseTimer = null;
+    for(var k=0;k<3;k++){
+      if(reelSt[k].mode !== "idle"){ pauseTimer = setTimeout(resumeSpin, 60); return; }
+    }
+    $("gogoLamp").classList.remove("on");
+    if(idx >= n){ finishBatch(); return; }
+    startSpinVisual();
+    setStatus("回転中…");
+    spinTimer = setInterval(step, TICK_MS);
+  }
   function finishBatch(){
     spinning = false;
-    $("cancelBtn").style.display = "none";
+    currentStopFn = null;
+    updateStopBtn();
     S.pts.push([S.g, S.diff]);
-    if(!events[idx-1]) stopReels(randomMiss(), function(){ playClick(); });
-    var msg = "+" + fmt(idx) + " G 回した ｜ BIG " + bBig + " 回 ・ REG " + bReg + " 回";
+    if(!events[n-1]) stopReels(randomMiss(), function(){ playClick(); });
+    var msg = "+" + fmt(n) + " G 回した ｜ BIG " + bBig + " 回 ・ REG " + bReg + " 回";
     setStatus(msg);
     render();
     var cpNow = nextCheckpoint();
@@ -867,7 +925,7 @@ function doSpin(req){
       S.pts.push([S.g, S.diff]);
       renderHist();
       render();
-      /* 当選：リールをビタッと止めてペカらせ、間を置かず次へ（チェリー重複は左リールにチェリー） */
+      /* 当選：リールをビタッと止めてランプを光らせ、間を置かず次へ（チェリー重複は左リールにチェリー） */
       clearInterval(spinTimer); spinTimer = null;
       stopReels(isBig ? (cherry ? ["チェリー","7","7"] : ["7","7","7"])
                       : (cherry ? ["チェリー","7","BAR"] : ["7","7","BAR"]),
@@ -876,22 +934,14 @@ function doSpin(req){
       var sl = $("statusLine");
       sl.classList.remove("hit"); void sl.offsetWidth; sl.classList.add("hit");
       playPeka();
-      setStatus(isBig ? '<span class="pink">ペカッ！ BIG当選</span>' : '<span class="pink">ペカッ！ REG当選</span>');
-      pauseTimer = setTimeout(function(){
-        pauseTimer = null;
-        $("gogoLamp").classList.remove("on");
-        if(spinCancelReq){ finishBatch(); return; } /* 一時停止中に「止める」が押されていたらここで終える */
-        if(idx >= n){ finishBatch(); return; }
-        startSpinVisual();
-        setStatus("回転中…");
-        spinTimer = setInterval(step, TICK_MS);
-      }, 350);
+      setStatus(isBig ? '<span class="pink">ピカッと光った！ BIG当選</span>' : '<span class="pink">ピカッと光った！ REG当選</span>');
+      pauseTimer = setTimeout(resumeSpin, 350);
       return true;
     }
     if(grapeHit) delta += 8;
     else if(Math.random() < 1/7.3) delta += 3; /* リプレイ＝再遊技で投入分が戻る */
     else if(Math.random() < 1/36) delta += 2;  /* チェリー */
-    else if(Math.random() < 1/1092) delta += 10; /* ピエロ（マイジャグラーV解析値 約1/1092） */
+    else if(Math.random() < 1/1092) delta += 10; /* ピエロ（解析値 約1/1092） */
     else if(Math.random() < 1/1092) delta += 10; /* ベル（同 約1/1092） */
     S.diff += delta;
     if(S.g % 10 === 0) S.pts.push([S.g, S.diff]);
@@ -905,18 +955,32 @@ function doSpin(req){
     return false;
   }
   function step(){
-    if(spinCancelReq){ /* 「止める」：回した分までで終了処理へ（チェックポイント判定も通常通り行う） */
-      clearInterval(spinTimer); spinTimer = null;
-      render();
-      finishBatch();
-      return;
-    }
     for(var q=0;q<perTick;q++){ if(stepOne()) return; }
   }
   spinTimer = setInterval(step, TICK_MS);
 }
 function setStatus(html){ $("statusLine").innerHTML = html; }
+/* 続行モード中だけ「この台は終了」を出す（+1,000Gの真下・左列）。
+   回転中は続行モードでも回転が終わるまで隠し、その間は右列に「止める」が出る */
+function updateEndBtn(){
+  var btn = $("endRoundBtn");
+  if(!btn) return;
+  var show = continueMode && !roundOver && !spinning;
+  btn.classList.toggle("show", show);
+  btn.disabled = !show;
+}
+/* 回転中だけ「止める」を出す（ボーナス当選の一時停止中も spinning は true のままなので出し続ける）。
+   回転していないときは出さない */
+function updateStopBtn(){
+  var btn = $("stopBtn");
+  if(!btn) return;
+  var show = spinning && !roundOver;
+  btn.classList.toggle("show", show);
+  btn.disabled = !show;
+}
 function setSpinEnabled(on){
+  updateEndBtn();
+  updateStopBtn();
   if(!on) blurActive(); /* フォーカス中のボタンを無効化すると画面が先頭へ跳ぶ端末がある */
   var btns = document.querySelectorAll(".spin-btn");
   var remain = MAXG - S.g, cp = nextCheckpoint();
@@ -962,9 +1026,26 @@ function onGuess(g){
   if(g === S.setting){ statCorrect++; showWinPopup(cp); return; }
   S.wrong[g] = true; /* 外した設定を記録し、この台の間は二度と選べなくする */
   if(cp >= MAXG){ finishOut(); return; }
+  showLosePopup(g); /* 正解モーダルと対になる「不正解」表示を出す */
+}
+/* 不正解モーダル：当たったときの「正解！」と同じ大きさで「不正解」をはっきり出す。
+   閉じるまでチェックポイントは消費せず、回転も再開しない */
+function showLosePopup(g){
+  $("loseSetting").innerHTML = "設定 " + g + " ではなかった。";
+  scrollToMain(); /* 背景はメイン画面（ページ上部）にしておく */
+  $("losePanel").classList.add("show");
+  lockScroll();
+}
+/* 「回し続ける」：モーダルを閉じて、消費したチェックポイントの次へ進める */
+function onLoseClose(){
+  blurActive();
+  $("losePanel").classList.remove("show");
+  unlockScroll();
+  scrollToMain(); /* 閉じたらメイン画面へ即座に戻る */
   consumeCheckpoint();
+  setStatus("不正解… でも正解はまだヒミツ。このまま次のチャンスへ。");
   render();
-  showLosePopup(g); /* 不正解モーダルをはっきり出す（閉じるまで次へ進まない） */
+  setSpinEnabled(true);
 }
 function onPass(){
   blurActive();
@@ -1005,25 +1086,6 @@ function showWinPopup(cp){
   $("winPanel").classList.add("show");
   lockScroll();
   launchConfetti(); /* お祝いの紙吹雪（数秒で消える・操作は妨げない） */
-}
-/* 不正解ポップアップを表示する。正解は明かさず、外した設定だけを伝える。
-   閉じるまでは回転を再開しない（正解ポップアップと対の扱い） */
-function showLosePopup(g){
-  blurActive();
-  $("loseSetting").innerHTML = "設定 <b>" + g + "</b> ではなかった…";
-  scrollToMain(); /* 背景はメイン画面（ページ上部）にしておく */
-  $("losePanel").classList.add("show");
-  lockScroll();
-}
-/* 「回し続ける」：不正解ポップアップを閉じて、次のチェックポイントへ向けて回転を再開する */
-function onLoseClose(){
-  blurActive();
-  $("losePanel").classList.remove("show");
-  unlockScroll();
-  scrollToMain();
-  setStatus("不正解… でも正解はまだヒミツ。このまま次のチャンスへ。");
-  render();
-  setSpinEnabled(true);
 }
 /* 紙吹雪：紙片をランダムに生成して画面全体に舞わせ、約4秒後に片付ける */
 function launchConfetti(){
@@ -1097,20 +1159,6 @@ function finalizeWinResult(){
   }
   setSpinEnabled(false);
   render();
-}
-/* 「この台は終了」（続行中のみ表示）：10,000Gまで回し切らなくても、その場で結果表示へ進む */
-function onStopContinue(){
-  if(spinning || roundOver || !continueMode) return;
-  blurActive();
-  finalizeWinResult();
-  $("resultPanel").scrollIntoView({block:"nearest"});
-}
-/* 「止める」（回転中のみ表示）：今のバッチをその場で打ち切る。実際の停止は step／一時停止明けがフラグを拾う */
-function onSpinCancel(){
-  if(!spinning) return;
-  blurActive();
-  spinCancelReq = true;
-  setStatus("止める…");
 }
 function finishOut(){
   roundOver = true;
@@ -1214,16 +1262,13 @@ function render(){
   } else {
     $("nextChanceLabel").innerHTML = "アウトまで あと <b>" + fmt(MAXG - S.g) + "</b> G";
   }
-  /* 続行中（「もう少し回す」を押したあと）だけ、途中で台を終了できるボタンを出す */
-  $("stopBtn").style.display = (continueMode && !roundOver) ? "" : "none";
-  $("stopBtn").disabled = spinning;
   renderGraph();
   if(!spinning) setSpinEnabled(!roundOver);
 }
 
 /* ===== events ===== */
 document.querySelectorAll(".spin-btn").forEach(function(b){
-  var notes = {"100":"序盤の様子見に","1000":"一気に回す","10000":"上限まで全回転・5倍速"};
+  var notes = {"100":"序盤の様子見に","1000":"一気に回す","10000":"上限まで全回転（5倍速）"};
   b.setAttribute("data-note", notes[b.getAttribute("data-spin")] || "");
   b.addEventListener("click", function(){
     ensureAudio();
@@ -1251,19 +1296,31 @@ $("restoreBtn").addEventListener("click", function(){
   $("chancePanel").classList.remove("minimized");
   lockScroll();
 });
+/* 続行モード中の「この台は終了」：回転中は無効（ボタン自体も disabled）。
+   押したらその時点のゲーム数で台を終え、正解結果パネルを表示する */
+$("endRoundBtn").addEventListener("click", function(){
+  if(spinning || !continueMode || roundOver) return;
+  blurActive();
+  finalizeWinResult();
+  $("resultPanel").scrollIntoView({block:"nearest"});
+});
+/* 回転中の「止める」：いま回しているバッチをその時点のゲーム数で打ち切り、
+   通常の終了処理（finishBatch）へ渡す。ボーナス一時停止中でも効く */
+$("stopBtn").addEventListener("click", function(){
+  if(!spinning || roundOver) return;
+  blurActive();
+  if(currentStopFn) currentStopFn();
+});
 $("winMoreBtn").addEventListener("click", onWinMore);
 $("winCloseBtn").addEventListener("click", closeWinPopup);
-$("loseOkBtn").addEventListener("click", onLoseClose);
-$("stopBtn").addEventListener("click", onStopContinue);
-$("cancelBtn").addEventListener("click", onSpinCancel);
+$("loseCloseBtn").addEventListener("click", onLoseClose);
 $("nextRoundBtn").addEventListener("click", function(){
   blurActive();
   newRound(); /* 1台終わったら次の台へ自由に進む */
   scrollToMain(); /* 新しい台はメイン画面上部から開始する */
 });
-$("footerXBtn").href = xIntent("ジャグラー設定推測シミュレーターで遊んだ！感想： \n" + GAME_URL + " @uvuokCCZDLYkgJK");
-if(window.Audio){ pekaAudio = new Audio(); pekaAudio.src = PEKA_URI; pekaAudio.preload = "auto"; }
-hitPing("visit");
+$("footerXBtn").href = xIntent("設定見抜きトレーナーで遊んだ！感想： \n" + GAME_URL + " @uvuokCCZDLYkgJK");
+if(window.Audio){ pekaAudio = new Audio(); pekaAudio.src = PEKA_URI; pekaAudio.preload = "auto"; leverAudio = new Audio(); leverAudio.src = LEVER_URI; leverAudio.preload = "auto"; }
 buildStrips();
 newRound();
 </script>
